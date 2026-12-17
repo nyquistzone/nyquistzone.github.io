@@ -1,0 +1,40 @@
+{
+  "title": "RFSoC: from a first tone to radar",
+  "lead": "Ten hands-on tutorials on the AMD Zynq UltraScale+ RFSoC, from making the RF-DAC transmit its first carrier to range-Doppler radar and coherent beamforming. Theory first, then every Vivado and Vitis step, then real measurements.",
+  "summary": "Built on the Interwiser RF47-115 (XCZU47DR) with Vivado and Vitis 2024.2. Each part is checked on the board and on a spectrum analyser before it is published.",
+  "image": "assets/rfsoc-board.jpg",
+  "body": "<p>An RFSoC puts multi-GS/s ADCs and DACs on the same die as an FPGA and a quad-core Arm processor. That removes most of the analog radio, but it moves the hard parts into clocking, converter configuration and digital signal processing. This series teaches those parts one at a time, each tutorial building on the previous one.</p><p>Every part has the same shape: <b>Part A</b> explains the concepts from first principles with figures, <b>Part B</b> gives click-by-click build steps with the reason for every setting, and <b>Part C</b> runs the design on the board, measures it, and compares the numbers with the theory.</p><p><b>You need:</b> an RFSoC board (the series uses the Interwiser RF47-115; the steps adapt to other Gen-3 RFSoC boards), Vivado and Vitis 2024.2, a spectrum analyser or a fast oscilloscope, and SMP/SMA cables. No previous RFSoC experience is assumed.</p><p>New parts are published when they work on hardware, not on a fixed schedule.</p>",
+  "parts": [
+    {
+      "title": "First tone: DAC + NCO",
+      "slug": "rfsoc-part-1-first-tone"
+    },
+    {
+      "title": "I/Q loopback, DAC → ADC"
+    },
+    {
+      "title": "NCO sweeps: a homemade network analyser"
+    },
+    {
+      "title": "AXI DMA, SNR and ENOB"
+    },
+    {
+      "title": "FIR filtering with HDL Coder"
+    },
+    {
+      "title": "Linux + a live spectrum view"
+    },
+    {
+      "title": "CW Doppler radar"
+    },
+    {
+      "title": "Pulsed radar and pulse compression"
+    },
+    {
+      "title": "Range-Doppler maps + CFAR"
+    },
+    {
+      "title": "Coherent array beamforming"
+    }
+  ]
+}

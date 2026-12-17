@@ -1,0 +1,1086 @@
+<figure class="wide"><img alt="Series roadmap" src="img/F01-series-roadmap.png"/><figcaption>Where Tutorial 01 sits in the ten-part series.</figcaption></figure>
+
+
+
+<h2 id="how">How to use this tutorial</h2>
+<p>This is the first of ten tutorials that take you from never having touched an RFSoC to building a
+coherent multi-channel radar on one. Every tutorial has the same shape:</p>
+<ul>
+<li><b>Part A — Concepts.</b> Everything the build depends on, explained from first principles with
+  figures. Nothing in Part B uses an idea that Part A has not introduced.</li>
+<li><b>Part B — Build.</b> Click-by-click steps in Vivado and Vitis. Every setting comes with the value
+  to enter <i>and</i> the reason for it, so you can change it later with confidence.</li>
+<li><b>Part C — Run and measure.</b> Connecting the hardware, what you should see, guided experiments
+  with tables to fill in, and troubleshooting.</li>
+</ul>
+<p>Conventions used throughout:</p>
+<table>
+<tr><th style="width:38mm">You see</th><th>Meaning</th></tr>
+<tr><td><span class="ui">Flow Navigator</span></td><td>A window, menu, tab, button or field name in the tool, spelled exactly as on screen.</td></tr>
+<tr><td><code>0x4000</code></td><td>A value you type, a file name, or a signal name.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>I</kbd></td><td>A keyboard shortcut.</td></tr>
+
+
+</table>
+<div class="box theory"><b>Colour code used in every figure</b>
+<span style="color:var(--ps)">■ blue</span> = processing system (Arm cores) ·
+  <span style="color:var(--pl)">■ green</span> = programmable logic (fabric) ·
+  <span style="color:var(--rf)">■ orange</span> = RF data converters ·
+  <span style="color:var(--clk)">■ purple</span> = clocks ·
+  <span style="color:#666">■ grey</span> = board / external parts.</div>
+
+
+<h2 class="part">Part A — Concepts</h2>
+<h2 id="s1">1. Why an RFSoC exists</h2>
+<h3 id="s1-1">1.1 The radio you would have built ten years ago</h3>
+<p>Every radio, radar or communications transmitter does the same basic job: it turns numbers computed by
+a processor into an electromagnetic wave at a chosen frequency, usually hundreds of MHz to several GHz. For
+decades the digital-to-analog converters (DACs) that make that transition were far too slow to produce
+GHz signals directly. Designers therefore produced a <i>low-frequency</i> analog signal and then moved it up
+in frequency with analog hardware: a mixer driven by a local oscillator (LO), followed by filters to remove
+the unwanted mixing products. This is the <b>heterodyne</b> architecture shown in <a href="#fig-F02">Figure 1</a>(a).</p>
+<figure class="wide" id="fig-F02"><img alt="" src="img/F02-superhet-vs-direct.png"/>
+<figcaption><b>Figure 1.</b> Heterodyne transmitter (a) versus RFSoC direct-RF transmitter (b). In (b) the mixing and filtering move
+into the digital domain, inside the same chip as the FPGA fabric.
+</figcaption></figure>
+<p>The heterodyne approach works, but every analog block in the chain has a cost. The LO synthesiser adds
+phase noise. The mixer leaks the LO into the output and generates unwanted mixing products. The I/Q
+mixer needs its two arms balanced in gain and phase, or a ghost image of the signal appears on the other
+side of the carrier. The DAC sits on a separate chip, so the FPGA must ship samples to it over a
+multi-gigabit serial link (JESD204B/C) that takes its own logic, clocking and debugging. And each extra channel
+(a radar with eight antennas needs eight transmitters) multiplies all of this.</p>
+<h3 id="s1-2">1.2 Direct-RF sampling</h3>
+<p>Converter technology changed the picture. A DAC that produces several <i>billion</i> samples per second
+(GS/s) can synthesise a 1 GHz or 2 GHz signal <b>directly</b>: no analog mixer, no LO, no IF filter.
+The frequency translation that the analog mixer used to do is now a multiplication by a digitally
+generated sine wave, which is mathematically perfect: no LO leakage and no I/Q imbalance. This is
+<b>direct-RF sampling</b>. The <b>RFSoC</b> (Radio-Frequency System-on-Chip) is AMD/Xilinx's family of devices that
+integrates those multi-GS/s converters on the same piece of silicon as an FPGA fabric and a multi-core Arm
+processor (<a href="#fig-F02">Figure 1</a>(b)).</p>
+<div class="box why"><b>Why this matters for radar</b>
+<p>A radar transmits a carefully shaped waveform and compares the echo with it. Every analog impairment between
+the digital waveform and the antenna (phase noise, image, LO leakage, channel-to-channel mismatch) appears
+directly as clutter, false targets or lost sensitivity. Moving those functions into exact digital arithmetic is
+why RFSoCs have become the default platform for modern multi-channel radar, electronic warfare and 5G radios.
+Tutorials 7–10 build on precisely this property.</p></div>
+<h2 id="s2">2. Inside the Zynq UltraScale+ RFSoC</h2>
+<p>The device on our board is the <b>XCZU47DR</b>, a third-generation ("Gen 3") RFSoC. <a href="#fig-F03">Figure 2</a> shows its
+three major parts. Learning which job belongs to which part is the single most useful mental model for
+the whole series.</p>
+<figure class="wide" id="fig-F03"><img alt="" src="img/F03-rfsoc-device.png"/>
+<figcaption><b>Figure 2.</b> The three subsystems of the XCZU47DR: processing system (PS), programmable logic (PL) and the RF
+Data Converter (RFDC). </figcaption></figure>
+<h3 id="s2-1">2.1 Processing System (PS): the conductor</h3>
+<p>The PS is a complete Arm computer that is <i>always present</i>, even before any FPGA configuration is
+loaded. It contains four Cortex-A53 application cores (the ones that run Linux from Tutorial 6, or our
+bare-metal program today), two Cortex-R5F real-time cores, a DDR4 memory controller, and a large set of
+hardened peripherals (UART, SPI, I²C, GPIO, Ethernet, USB 3.0, SD/eMMC, QSPI). Peripherals reach the outside
+world on two kinds of pins:</p>
+<ul>
+<li><b>MIO</b> (Multiplexed I/O): 78 pins wired directly to the PS. Our UART uses MIO 38 and 39.</li>
+<li><b>EMIO</b> (Extended MIO): a PS peripheral is routed <i>through</i> the programmable logic to ordinary
+  FPGA pins. Our board uses EMIO to reach the LMK04828 clock chip (§8.4).</li>
+</ul>
+<p>In every tutorial the PS plays the <b>conductor</b>. It brings up clocks, configures and starts the
+converters, sets frequencies, moves data, and talks to you. The heavy, sample-by-sample arithmetic happens elsewhere.</p>
+<h3 id="s2-2">2.2 Programmable Logic (PL): the orchestra</h3>
+<p>The PL is an UltraScale+ FPGA fabric: look-up tables (LUTs), flip-flops, DSP48E2 multiply-accumulate
+blocks, block RAM and UltraRAM. It processes samples at the converter's pace, billions of operations per
+second, deterministically. Filters, FFTs, pulse compression and detection all live here in later tutorials.
+In this first tutorial the PL does almost nothing: it holds a constant number. That is deliberate. It keeps
+attention on the converter and the clocks.</p>
+<h3 id="s2-3">2.3 RF Data Converter (RFDC): the instruments</h3>
+<p>The RFDC is <b>hard IP</b>: dedicated silicon, not built from fabric. On the XCZU47DR it is arranged as
+<b>tiles</b>:</p>
+<table>
+<tr><th>Item</th><th>RF-ADC side</th><th>RF-DAC side</th></tr>
+<tr><td>Tiles</td><td>4 (numbered 224, 225, 226, 227)</td><td>4 (numbered 228, 229, 230, 231)</td></tr>
+<tr><td>Converters per tile</td><td>2</td><td>2 physical outputs</td></tr>
+<tr><td>Total channels</td><td>8 × 14-bit</td><td>8 × 14-bit</td></tr>
+<tr><td>Maximum sample rate</td><td>5.0 GS/s</td><td>9.85 GS/s</td></tr>
+<tr><td>Per-tile PLL</td><td>yes</td><td>yes</td></tr>
+<tr><td>Digital front end</td><td>Decimation filters + NCO mixer (DDC)</td><td>Interpolation filters + NCO mixer (DUC) + inverse sinc</td></tr>
+</table>
+<p>The tile numbers (224–231) are the device's <i>bank</i> numbers, used in schematics and pin names. Vivado
+and the software driver use a 0-based index instead: <b>DAC tile 230 = "DAC tile 2"</b>. Inside a tile each
+converter is a <i>block</i> (also called a <i>slice</i>). The port <code>vout20</code> therefore reads as
+<i>"DAC tile 2, block 0"</i>. You will meet this naming constantly; <a href="#tab-naming">Table 1</a> decodes it.</p>
+<table id="tab-naming">
+<caption><b>Table 1.</b> Decoding RFDC port and clock names.</caption>
+<tr><th>Name</th><th>Meaning</th><th>Used today?</th></tr>
+<tr><td><code>vout20</code></td><td>analog output of DAC tile 2 (bank 230), block 0</td><td>yes</td></tr>
+<tr><td><code>s20_axis</code></td><td>AXI4-Stream data input feeding that block</td><td>yes</td></tr>
+<tr><td><code>dac2_clk</code></td><td>reference-clock input pins of DAC tile 2</td><td>yes</td></tr>
+<tr><td><code>clk_dac2</code></td><td>clock <i>output</i> from DAC tile 2 into the fabric</td><td>yes</td></tr>
+<tr><td><code>s2_axis_aclk</code></td><td>the clock that DAC tile 2's AXI4-Stream ports run on</td><td>yes</td></tr>
+<tr><td><code>vin1_01</code></td><td>analog input of ADC tile 1 (bank 225), converter pair 01</td><td>Tutorial 2</td></tr>
+</table>
+<h3 id="s2-4">2.4 How the three parts cooperate</h3>
+<p>The parts talk over <b>AXI</b>, the on-chip bus standard (§8). For today's design the conversation is
+simple: the PS writes configuration registers inside the RFDC over an <b>AXI4-Lite</b> bus, and the PL feeds
+samples into the RFDC over an <b>AXI4-Stream</b> bus. The PS never touches individual samples. That is a
+general rule worth remembering: the PS sets things up, and the PL moves the samples.</p>
+<h2 id="s3">3. The RF47-115 board</h2>
+<figure class="wide" id="fig-F04"><img alt="" src="img/F04-board-architecture.png"/>
+<figcaption><b>Figure 3.</b> The RF47-115 is a core board (the RFSoC module) plugged into a large carrier. This series uses the RFSoC side only.
+</figcaption></figure>
+<p>The Interwiser RF47-115 (product name <code>IW_RFSOC_KU115</code>) is two boards. The <b>core board</b> carries
+the RFSoC, its memories, and the LMK04828 clock generator that feeds the converters. The <b>carrier
+board</b> carries a second, independent FPGA (a Kintex UltraScale XCKU115), the power input, the debug USB
+ports, the boot-mode switches, and, most importantly for us, the 16 <b>SMP</b> RF connectors. The KU115
+is joined to the RFSoC by 8 high-speed serial lanes and is aimed at storage and networking; we power it
+but do not program it in this series.</p>
+<h3 id="s3-1">3.1 The RF front end: baluns and SMP connectors</h3>
+<p>The RF-DAC output is <b>differential</b> (two pins, P and N, carrying opposite currents) and expects a
+specific termination. Laboratory instruments are <b>single-ended 50 Ω</b>. The carrier converts between the two
+with a <b>balun</b> (BALanced-to-UNbalanced transformer), a Mini-Circuits TCM2-63WX+ on every one of the 16
+RF paths (<a href="#fig-F05">Figure 4</a>).</p>
+<figure class="wide" id="fig-F05"><img alt="" src="img/F05-rf-front-end.png"/>
+<figcaption><b>Figure 4.</b> One RF output path on the carrier board, from the DAC pins to the SMP connector.
+</figcaption></figure>
+<div class="box warn"><b>Three facts that catch everyone</b>
+<p><b>1. The connectors are SMP, not SMA.</b> SMP is a small push-on connector. You need SMP-to-SMA cables
+or adapters to reach a spectrum analyser.</p>
+<p><b>2. Nothing below about 10 MHz passes.</b> The balun is a transformer and the path has series capacitors,
+so DC and very low frequencies are blocked. Every frequency we generate in this series is well above that.</p>
+<p><b>3. The balun rolls off above about 6 GHz</b> and adds a few dB of loss even in band. Measured levels will
+always be somewhat below the "ideal" numbers in this document.</p></div>
+<p><a href="#tab-dacconn">Table 2</a> lists the DAC connectors. We use exactly one: <b>XS5, silk-screened "DACOUT_02"</b>.</p>
+<table id="tab-dacconn">
+<caption><b>Table 2.</b> RF-DAC outputs on the carrier board.</caption>
+<tr><th>Schematic net</th><th>Converter (bank)</th><th>Vivado port</th><th>SMP</th><th>Silkscreen</th></tr>
+<tr><td>RFMC_DAC_00</td><td>DAC tile 228, block 0</td><td>vout00</td><td>XS1</td><td>DACOUT_00</td></tr>
+<tr><td>RFMC_DAC_01</td><td>DAC tile 229, block 0</td><td>vout10</td><td>XS3</td><td>DACOUT_01</td></tr>
+<tr><td><b>RFMC_DAC_02</b></td><td><b>DAC tile 230, block 0</b></td><td><b>vout20</b></td><td><b>XS5</b></td><td><b>DACOUT_02</b></td></tr>
+<tr><td>RFMC_DAC_03</td><td>DAC tile 231, block 0</td><td>vout30</td><td>XS8</td><td>DACOUT_03</td></tr>
+<tr><td>RFMC_DAC_04…07</td><td>block 2 of tiles 228…231</td><td>vout02…vout32</td><td>XS7, XS6, XS4, XS2</td><td>DACOUT_04…07</td></tr>
+</table>
+<div class="box note"><b>Check the silkscreen</b>
+The label printed beside each jack is <b>DACOUT_<i>nn</i></b>, and <i>nn</i> is the same number as the schematic
+net <code>RFMC_DAC_<i>nn</i></code>, so the silkscreen alone tells you which converter feeds the jack. The XS numbers do
+not run in order along the row (from one end it reads XS7, XS1, XS6, XS3, XS4, XS5, XS2, XS8), so go by the printed
+label, not by position. Before connecting a cable, confirm that the jack you use is printed <b>DACOUT_02</b>.</div>
+<figure class="shot" id="shot-S01"><img alt="Photo of the carrier's DAC SMP row with DACOUT_02 (XS5) circled." src="img/T01-photo-carrier-dac-connectors.png"/><figcaption><b>Screenshot S01.</b> Photo of the carrier's DAC SMP row with DACOUT_02 (XS5) circled.</figcaption></figure>
+<h3 id="s3-2">3.2 Why we use DAC tile 230 and nothing else</h3>
+<p>Not every converter tile on this board has its own reference clock. The LMK04828 sends a 400 MHz
+reference to just <b>two</b> tiles, ADC tile 225 and DAC tile 230, which multiply it up with their
+internal PLLs. All other tiles receive their sampling clock <i>forwarded</i> from those two. A design that
+uses only tile 230 depends on the smallest possible part of the clock tree, which is exactly what you
+want for a first bring-up. Tutorial 2 adds ADC tile 225, the other self-clocked tile.</p>
+
+<h2 id="s4">4. How a DAC makes an analog signal</h2>
+<p>This section is the core theory of the tutorial. Read it slowly. Every later tutorial assumes it.</p>
+<h3 id="s4-1">4.1 Samples, sample rate and the Nyquist frequency</h3>
+<p>A DAC receives a stream of numbers <i>x</i>[<i>n</i>], one every sample period <i>T</i><sub>s</sub> = 1/<i>f</i><sub>s</sub>,
+and turns each number into an output level. Our DAC runs at <b><i>f</i><sub>s</sub> = 4.0 GS/s</b>, so a new
+value arrives every 250 picoseconds.</p>
+<p>The central fact of sampling theory is that a sampled signal cannot tell certain frequencies apart.
+Take a cosine at frequency <i>f</i> sampled at <i>f</i><sub>s</sub>. The sequence of samples is</p>
+<div class="eq"><i>x</i>[<i>n</i>] = cos(2π <i>f n</i> / <i>f</i><sub>s</sub>)<span class="n">(1)</span></div>
+<p>Replace <i>f</i> by <i>f</i> + <i>k f</i><sub>s</sub> for any integer <i>k</i>: the argument changes by
+2π<i>kn</i>, a whole number of turns, so <b>every sample is identical</b>. Replace <i>f</i> by
+<i>f</i><sub>s</sub> − <i>f</i> and, because cosine is even, the samples are again identical. A set of samples is
+therefore consistent with a whole family of frequencies:</p>
+<div class="eq"><i>f</i>,   <i>f</i><sub>s</sub> − <i>f</i>,   <i>f</i><sub>s</sub> + <i>f</i>,   2<i>f</i><sub>s</sub> − <i>f</i>,   2<i>f</i><sub>s</sub> + <i>f</i>, …<span class="n">(2)</span></div>
+<p>The frequency axis is consequently divided into <b>Nyquist zones</b>, each <i>f</i><sub>s</sub>/2 wide. Zone 1 runs from
+0 to <i>f</i><sub>s</sub>/2 = 2 GHz, zone 2 from 2 to 4 GHz, and so on. The boundary <i>f</i><sub>s</sub>/2 is the <b>Nyquist
+frequency</b>. Every zone contains a copy of the same spectrum, mirrored in the even-numbered zones (<a href="#fig-P01">Figure 5</a>).</p>
+<figure class="wide" id="fig-P01"><img alt="" src="img/P01-nyquist-zones.png"/>
+<figcaption><b>Figure 5.</b> A 500 MHz tone generated at 4 GS/s has copies ("images") at 3.5, 4.5 and 7.5 GHz: one in every Nyquist
+zone. Odd zones hold upright copies, even zones mirrored ones. </figcaption></figure>
+<div class="box theory"><b>Key idea</b>
+The DAC does not "know" which zone you meant. It produces <i>all</i> of the images at once. Which one you use is
+decided by the analog filter after the DAC: normally the first zone, sometimes (for higher output
+frequencies) the second.</div>
+<h3 id="s4-2">4.2 The zero-order hold and the sinc envelope</h3>
+<p>A real DAC does not output impulses. It <b>holds</b> each value for a full sample period, producing a
+staircase (look ahead to the lower panel of <a href="#fig-P05">Figure 10</a>). Holding a value for time <i>T</i><sub>s</sub> is equivalent to
+convolving the impulse train with a rectangular pulse, and the Fourier transform of a rectangle is a
+<b>sinc</b> function. The images of <a href="#fig-P01">Figure 5</a> are therefore not all equally strong: each is scaled by</p>
+<div class="eq">|<i>H</i>(<i>f</i>)| = |sinc(<i>f</i> / <i>f</i><sub>s</sub>)| = |sin(π<i>f</i>/<i>f</i><sub>s</sub>) / (π<i>f</i>/<i>f</i><sub>s</sub>)|<span class="n">(3)</span></div>
+<figure class="wide" id="fig-P02"><img alt="" src="img/P02-sinc-rolloff.png"/>
+<figcaption><b>Figure 6.</b> The zero-order hold weights every image by |sinc(<i>f</i>/<i>f</i><sub>s</sub>)|. Nulls fall at multiples of
+<i>f</i><sub>s</sub>. The first-zone tone is strongest; images further out are progressively weaker.
+</figcaption></figure>
+<p>Two consequences matter in practice:</p>
+<ol>
+<li><b>The wanted tone itself droops with frequency.</b> At 500 MHz the loss is only 0.22 dB, but at 1.9 GHz,
+  near the Nyquist frequency, it reaches 3.5 dB (<a href="#fig-P03">Figure 7</a>). You will measure this in Experiment 2.</li>
+<li><b>The first image is not small.</b> For a 500 MHz tone the image at 3.5 GHz is only about 17 dB below
+  it. A real system needs a filter to remove it. Our board has none apart from the balun's roll-off, so you
+  will see the image on a wide-span analyser.</li>
+</ol>
+<h3 id="s4-3">4.3 The inverse-sinc filter</h3>
+<p>Because the sinc droop is known exactly, it can be undone digitally: a small FIR filter with a gain that
+<i>rises</i> with frequency, the mirror of Equation 3, placed just before the DAC. The RFSoC's RF-DAC contains
+one, called the <b>inverse sinc filter</b>, which software can switch on or off at run time. It flattens the
+response across most of the first Nyquist zone at the cost of a little headroom.</p>
+<figure class="wide" id="fig-P03"><img alt="" src="img/P03-inverse-sinc.png"/>
+<figcaption><b>Figure 7.</b> Expected droop at the five test frequencies you will measure in Experiment 2. With the
+inverse-sinc filter on, the response becomes (ideally) flat. Balun and cable loss are not included.
+</figcaption></figure>
+<h3 id="s4-4">4.4 Interpolation: running the DAC faster than the fabric</h3>
+<p>The fabric cannot easily produce 4 billion new numbers per second. Its clock is a few hundred MHz. The
+RF-DAC solves this with <b>interpolation</b>: the PL supplies samples at a lower rate, and hardened filters
+inside the tile raise the rate before the DAC core. Interpolation by <i>L</i> works in two steps (<a href="#fig-P04">Figure 8</a>):</p>
+<ol>
+<li><b>Zero-stuffing.</b> Insert <i>L</i> − 1 zeros between every pair of input samples. The rate is now
+  <i>L</i> times higher, but the spectrum contains <i>L</i> copies of the original, spaced by the old sample rate.</li>
+<li><b>Low-pass filtering.</b> A digital filter removes every copy except the one around 0 Hz. What remains is
+  the original signal, now represented at the higher rate.</li>
+</ol>
+<figure class="wide" id="fig-P04"><img alt="" src="img/P04-interpolation.png"/>
+<figcaption><b>Figure 8.</b> Interpolation by 8 from 500 MS/s to 4 GS/s, shown with a complex test tone at +60 MHz.
+</figcaption></figure>
+<p>In this tutorial the interpolation factor is <b>8</b> (built from three ×2 stages), so the fabric delivers
+4000 / 8 = <b>500 million complex samples per second</b>. That is one sample per clock at 500 MHz, which the fabric
+can comfortably handle. Interpolation also sets the <b>usable bandwidth</b>: with 500 MS/s complex samples the
+signal you supply can occupy at most about ±200 MHz (80 % of the 500 MHz complex rate) around the NCO frequency.</p>
+
+<h2 id="s5">5. Complex baseband and the digital mixer</h2>
+<h3 id="s5-1">5.1 Why I and Q?</h3>
+<p>A real signal such as cos(2π<i>ft</i>) always has two spectral lines, at +<i>f</i> and −<i>f</i>. If we want to describe
+a signal that occupies only one side of a carrier, for example "60 MHz above the carrier but nothing 60 MHz below",
+real numbers are not enough. The standard solution is a <b>complex</b> signal, written as two real streams:
+the in-phase part <b>I</b> and the quadrature part <b>Q</b>:</p>
+<div class="eq"><i>s</i>[<i>n</i>] = <i>I</i>[<i>n</i>] + <i>j·Q</i>[<i>n</i>]<span class="n">(4)</span></div>
+<p>Euler's formula, <i>e</i><sup><i>jθ</i></sup> = cos θ + <i>j</i> sin θ, shows that a complex signal can represent a single
+rotating phasor, a tone at one frequency with no mirror image. This is <b>complex baseband</b>: the
+information-bearing signal is described as I/Q pairs centred on 0 Hz, and moved to its final carrier frequency
+later. Every radar waveform in this series will be designed this way.</p>
+<h3 id="s5-2">5.2 The I/Q → Real mixer</h3>
+<p>The RF-DAC's <b>fine mixer</b> multiplies the complex baseband signal by a complex exponential generated
+by a numerically controlled oscillator (NCO), then keeps the real part, because the DAC can output only one real
+waveform:</p>
+<div class="eq"><i>y</i>[<i>n</i>] = Re{ (<i>I</i> + <i>jQ</i>) · <i>e</i><sup><i>j</i>2π<i>f</i><sub>NCO</sub><i>n</i>/<i>f</i><sub>s</sub></sup> }
+= <i>I</i>[<i>n</i>]·cos(2π<i>f</i><sub>NCO</sub><i>n</i>/<i>f</i><sub>s</sub>) − <i>Q</i>[<i>n</i>]·sin(2π<i>f</i><sub>NCO</sub><i>n</i>/<i>f</i><sub>s</sub>)<span class="n">(5)</span></div>
+<figure class="wide" id="fig-F08"><img alt="" src="img/F08-iq-to-real-mixer.png"/>
+<figcaption><b>Figure 9.</b> Signal flow of the I/Q → Real fine mixer. With the constant input used in this tutorial (I = 0.5, Q = 0)
+the output is a pure cosine at the NCO frequency. </figcaption></figure>
+<h3 id="s5-3">5.3 The trick of this tutorial: a constant input makes a carrier</h3>
+<p>Set <i>I</i> = 0.5 and <i>Q</i> = 0 and hold them constant. Equation 5 collapses to</p>
+<div class="eq"><i>y</i>[<i>n</i>] = 0.5 · cos(2π <i>f</i><sub>NCO</sub> <i>n</i> / <i>f</i><sub>s</sub>)<span class="n">(6)</span></div>
+<p>A constant (0 Hz) baseband signal, shifted by the NCO, becomes a single tone exactly at <i>f</i><sub>NCO</sub>. The PL
+therefore needs no waveform generator at all: a constant block is enough, and <b>the tone frequency is
+whatever the PS writes into the NCO</b>. That is how this tutorial's tone becomes tunable from a serial terminal
+without rebuilding the FPGA.</p>
+<figure class="wide" id="fig-P05"><img alt="" src="img/P05-constant-iq-to-tone.png"/>
+<figcaption><b>Figure 10.</b> Top: the constant I/Q input from the fabric. Bottom: the mixer output at 4 GS/s for a 500 MHz NCO, drawn as the
+staircase the DAC really produces, with eight samples per cycle. </figcaption></figure>
+<h3 id="s5-4">5.4 The numerically controlled oscillator</h3>
+<p>An NCO is a <b>phase accumulator</b>: a register that adds a fixed <i>frequency control word</i> (FCW) to itself
+on every sample and wraps around when it overflows (<a href="#fig-F09">Figure 11</a>). The accumulated phase addresses a
+sine/cosine generator.</p>
+<figure class="wide" id="fig-F09"><img alt="" src="img/F09-nco-phase-accumulator.png"/>
+<figcaption><b>Figure 11.</b> Phase-accumulator NCO. The RF-DAC fine mixer uses a 48-bit accumulator.
+</figcaption></figure>
+<div class="eq"><i>f</i><sub>NCO</sub> = FCW · <i>f</i><sub>s</sub> / 2<sup>48</sup>   ⇒   Δ<i>f</i> = 4×10<sup>9</sup> / 2<sup>48</sup> ≈ 14 µHz<span class="n">(7)</span></div>
+<p>A 48-bit accumulator gives a tuning step of about 14 microhertz, effectively continuous. Two further properties
+will matter later:</p>
+<ul>
+<li><b>Changes are phase-continuous.</b> Writing a new FCW changes the slope of the phase ramp without a jump,
+  so frequency hops are clean. Pulsed and frequency-agile radars rely on this.</li>
+<li><b>NCO frequencies alias too.</b> The NCO runs at <i>f</i><sub>s</sub>, so an NCO frequency of 2.5 GHz is
+  indistinguishable from −1.5 GHz, and the real output appears at 1.5 GHz. You will see this in Experiment 3.</li>
+</ul>
+
+<h2 id="s6">6. Numbers inside the DAC</h2>
+<h3 id="s6-1">6.1 Two's-complement samples and dBFS</h3>
+<p>Each I and Q sample on the AXI4-Stream is a <b>16-bit two's-complement</b> integer: −32768 to +32767, read as a
+fraction of full scale (FS) between −1 and almost +1. The DAC core has 14 bits; the RFDC uses the 14 most
+significant bits, so you should always treat the full 16-bit range as the scale. Levels relative to full scale
+are written in <b>dBFS</b>:</p>
+<div class="eq">Level (dBFS) = 20 · log<sub>10</sub>( |value| / 32768 )<span class="n">(8)</span></div>
+<figure class="wide" id="fig-P07"><img alt="" src="img/P07-codes-to-dbfs.png"/>
+<figcaption><b>Figure 12.</b> How the constant you place in I maps to output level. Every halving of the value costs 6 dB.
+</figcaption></figure>
+<p>We use <code>0x4000</code> = 16384 = 0.5 FS = <b>−6 dBFS</b>. The 6 dB of <b>back-off</b> leaves room for the
+mixer and the inverse-sinc filter, which can both raise the peak value and would otherwise clip.</p>
+<h3 id="s6-2">6.2 Packing I and Q into one 32-bit word</h3>
+<p>With one complex sample per clock, the 32-bit <code>s20_axis_tdata</code> word carries I in the low half and Q in
+the high half:</p>
+<table class="cfg">
+<tr><th>Bits</th><th>Content</th><th>Our value</th></tr>
+<tr><td>[15:0]</td><td>I sample, 16-bit two's complement</td><td><code>0x4000</code> (+0.5 FS)</td></tr>
+<tr><td>[31:16]</td><td>Q sample, 16-bit two's complement</td><td><code>0x0000</code> (0)</td></tr>
+<tr><td>[31:0]</td><td>the whole word</td><td><b><code>0x00004000</code></b></td></tr>
+</table>
+<h3 id="s6-3">6.3 Quantisation noise</h3>
+<p>Rounding each sample to <i>N</i> bits adds an error that behaves like noise. For a full-scale sine the best
+possible signal-to-quantisation-noise ratio is</p>
+<div class="eq">SQNR = 6.02·<i>N</i> + 1.76 dB   ⇒   86 dB for <i>N</i> = 14<span class="n">(9)</span></div>
+<p>Real converters fall short of this because of clock jitter and analog imperfections. The next section explains
+the jitter part, and Tutorial 4 measures the real figure.</p>
+
+<h2 id="s7">7. Clocks: the part that makes or breaks an RF design</h2>
+<h3 id="s7-1">7.1 Why the sampling clock must be clean</h3>
+<p>If the instant at which a sample is converted wanders randomly by a few femtoseconds (<b>jitter</b>,
+σ<sub>t</sub>), a fast-changing signal is converted at the wrong value. The error grows with the signal's slope and
+therefore with frequency:</p>
+<div class="eq">SNR<sub>jitter</sub> = −20 · log<sub>10</sub>(2π · <i>f</i> · σ<sub>t</sub>)<span class="n">(10)</span></div>
+<figure class="wide" id="fig-P06"><img alt="" src="img/P06-jitter-snr.png"/>
+<figcaption><b>Figure 13.</b> Jitter-limited SNR. At 500 MHz, 100 fs of jitter already caps SNR at 70 dB, far below the 86 dB that 14
+bits could deliver. </figcaption></figure>
+<p>This is why the board carries a dedicated, very low-jitter clock chip, the <b>TI LMK04828</b>, rather than
+using an FPGA clock, and why the order in which clocks are brought up matters so much.</p>
+<h3 id="s7-2">7.2 The clock tree on this board</h3>
+<figure class="wide" id="fig-F06"><img alt="" src="img/F06-clock-tree.png"/>
+<figcaption><b>Figure 14.</b> Converter clocking: the LMK04828 cleans a reference, synthesises 400 MHz, and each self-clocked tile multiplies it to
+4 GHz. </figcaption></figure>
+<p>The LMK04828 is a <b>dual-loop jitter cleaner</b>. <b>PLL1</b> locks a very clean 100 MHz VCXO to a stable but
+noisier reference (here the on-board 10 MHz TCXO), taking long-term accuracy from the TCXO and short-term
+purity from the VCXO. <b>PLL2</b> multiplies the VCXO up to a VCO near 2.4 GHz, and output dividers produce the
+final clocks. On this board the divider ÷6 gives <b>400 MHz</b> for the two self-clocked tiles.</p>
+<p>Inside DAC tile 230 a second PLL multiplies 400 MHz by 10 to produce the <b>4.0 GHz</b> sampling clock. <a href="#tab-rates">Table 3</a>
+gathers the complete rate plan; you will enter several of these numbers in Vivado.</p>
+<table class="cfg" id="tab-rates">
+<caption><b>Table 3.</b> The complete rate plan of this tutorial.</caption>
+<tr><th>Quantity</th><th>Value</th><th>How it is derived</th></tr>
+<tr><td>LMK04828 VCO</td><td>2400 MHz</td><td>PLL2, set by the vendor's register table</td></tr>
+<tr><td>Tile reference clock</td><td>400 MHz</td><td>2400 MHz ÷ 6</td></tr>
+<tr><td>DAC sample rate <i>f</i><sub>s</sub></td><td>4000 MS/s</td><td>tile PLL: 400 MHz × 10</td></tr>
+<tr><td>Interpolation</td><td>×8</td><td>chosen in the IP</td></tr>
+<tr><td>Complex sample rate at the fabric</td><td>500 MS/s</td><td>4000 ÷ 8</td></tr>
+<tr><td>Samples per AXI4-Stream cycle</td><td>2</td><td>chosen in the IP, which counts 16-bit words: I + Q = 2 = one complex sample in a 32-bit word</td></tr>
+<tr><td>AXI4-Stream clock (fabric)</td><td><b>500 MHz</b></td><td>500 MS/s ÷ 1 complex sample per cycle</td></tr>
+<tr><td>Control (AXI4-Lite) clock</td><td>100 MHz</td><td>PS output clock <code>pl_clk0</code></td></tr>
+</table>
+<div class="box theory"><b>Samples per cycle: a trade-off you will meet again</b>
+The fabric clock equals <i>(sample rate ÷ interpolation) ÷ complex samples per cycle</i>. One detail of the IP's wording:
+its field <span class="ui">Samples per AXI4-Stream Cycle</span> counts <b>16-bit words</b>, and in I/Q mode I and Q each count as one.
+So the setting is always twice the number of complex samples, and its smallest value is 2:
+<table class="cfg">
+<tr><th>IP setting</th><th>Complex samples per clock</th><th>Bus width</th><th>Fabric clock</th></tr>
+<tr><td><code>2</code></td><td>1</td><td>32 bits</td><td><b>500 MHz</b> (our choice)</td></tr>
+<tr><td><code>4</code></td><td>2</td><td>64 bits</td><td>250 MHz</td></tr>
+<tr><td><code>8</code></td><td>4</td><td>128 bits</td><td>125 MHz</td></tr>
+<tr><td><code>16</code></td><td>8</td><td>256 bits</td><td>62.5 MHz (the default)</td></tr>
+</table>
+A wider bus at a slower clock is easier to meet timing with but costs logic in every block that touches the stream.
+We choose 2 because our "data path" is a single constant, and because one complex sample per clock makes the numbers easy to reason about.</div>
+<h3 id="s7-3">7.3 Two clock domains in our design</h3>
+<figure class="wide" id="fig-F13"><img alt="" src="img/F13-clock-domains.png"/>
+<figcaption><b>Figure 15.</b> The design has two independent clock domains. No data crosses between them, so no synchroniser logic is needed.
+</figcaption></figure>
+<p>An important and often confusing detail: the 500 MHz data clock <code>clk_dac2</code> is <b>generated by the RFDC
+tile itself</b>. It does not exist until the LMK04828 is programmed and the tile PLL has locked. Until then the
+data domain has no clock at all. That is harmless here, because constants need no clock, but it is the reason the reset
+for that domain must be handled separately (§11.7).</p>
+<h3 id="s7-4">7.4 The bring-up order</h3>
+<p>At power-up the LMK04828 is unprogrammed and the tiles have no valid reference. The software must
+therefore follow a strict order: <b>shut the tile down → program the LMK04828 → wait for both LMK PLLs to lock → start the tile →
+wait for the tile PLL to lock → set the NCO</b>. Starting a tile against a missing or still-settling clock is the
+classic cause of "the RFDC will not start". The tile's internal state machine stops partway and never reaches its
+final state (state 15).</p>
+
+<h2 id="s8">8. How the PS talks to the PL and the RFDC</h2>
+<h3 id="s8-1">8.1 AXI4-Lite: registers in a memory map</h3>
+<p>AXI4-Lite is a simple read/write bus. The PS is the <b>master</b>, and every peripheral in the PL is a
+<b>slave</b> that occupies a window of addresses. Writing to an address inside that window writes a register in
+the peripheral. Our RFDC's registers will appear at address <b><code>0x8000_0000</code></b>, a 256 KB window. The
+software driver hides the register layout. You call functions such as <i>XRFdc_SetMixerSettings()</i>, and the
+driver performs the register writes.</p>
+<p>The PS has several AXI master ports. We use <b>M_AXI_HPM0_LPD</b>: "high-performance master 0" in the
+<i>low-power domain</i>. It is the natural choice for low-bandwidth control because it stays usable even when the
+PS's full-power domain is idle. An <b>AXI SmartConnect</b> sits between the PS and the RFDC. With one master and one slave
+it mostly adapts the bus protocol versions, and it gives you a place to attach more slaves later.</p>
+<h3 id="s8-2">8.2 AXI4-Stream: a firehose with a handshake</h3>
+<p>AXI4-Stream carries an unending flow of data with no addresses. The source drives <code>TDATA</code> and raises
+<code>TVALID</code> when the data is meaningful; the sink raises <code>TREADY</code> when it can accept data. A
+transfer happens on every rising clock edge where both are high (<a href="#fig-F10">Figure 16</a>).</p>
+<figure class="wide" id="fig-F10"><img alt="" src="img/F10-axis-handshake.png"/>
+<figcaption><b>Figure 16.</b> The AXI4-Stream handshake. In this tutorial TVALID and TDATA are both constants.
+</figcaption></figure>
+<p>Once the tile is running, the RF-DAC simply needs one sample per clock. If no valid sample arrives it
+underflows and outputs zeros. By tying <code>TVALID</code> permanently high and <code>TDATA</code> to
+<code>0x00004000</code>, we satisfy the interface with two constant blocks and no logic at all.</p>
+<h3 id="s8-3">8.3 Resets</h3>
+<p>Every AXI interface has an active-low reset (<code>aresetn</code>) that must be released <i>synchronously</i> with
+its clock. Xilinx's <b>Processor System Reset</b> IP takes an asynchronous reset (from the PS's
+<code>pl_resetn0</code>) and produces a clean, clock-synchronised reset for one clock domain. Because we have two
+domains (<a href="#fig-F13">Figure 15</a>), we use two of them.</p>
+<h3 id="s8-4">8.4 MIO, EMIO and the LMK04828 control path</h3>
+<figure class="wide" id="fig-F11"><img alt="" src="img/F11-mio-vs-emio.png"/>
+<figcaption><b>Figure 17.</b> The UART uses dedicated MIO pins. The SPI and GPIO lines that control the LMK04828 are routed through the PL (EMIO) to
+bank-88 pins, so they need pin constraints. </figcaption></figure>
+<p>The LMK04828 is programmed over SPI from the PS's <b>SPI1</b> controller, and four extra control lines come from the
+PS <b>GPIO</b> controller. On this board those lines land on ordinary FPGA pins in bank 88, so both peripherals are
+configured for <b>EMIO</b>. Two consequences follow:</p>
+<ul>
+<li>In the block design, the EMIO signals appear as pins on the PS block that you must connect to top-level ports.</li>
+<li>Those ports must be given package pins and an I/O standard (LVCMOS33, because bank 88 runs at 3.3 V). We do this in
+  the I/O Planning view in Step 11.10.</li>
+</ul>
+<table class="cfg">
+<tr><th>Signal</th><th>Pin</th><th>PS source</th><th>Software name</th></tr>
+<tr><td>LMK SCLK</td><td>F14</td><td>SPI1 clock out</td><td>—</td></tr>
+<tr><td>LMK SDIO (MOSI)</td><td>G13</td><td>SPI1 master out</td><td>—</td></tr>
+<tr><td>LMK readback (MISO)</td><td>K14</td><td>SPI1 slave in</td><td>—</td></tr>
+<tr><td>LMK CS</td><td>H13</td><td>SPI1 slave-select 0</td><td>chip_select = 2 (see note)</td></tr>
+<tr><td>LMK REF_SEL0</td><td>J13</td><td>EMIO GPIO bit 0</td><td>GPIO 78</td></tr>
+<tr><td>LMK REF_SEL1</td><td>J14</td><td>EMIO GPIO bit 1</td><td>GPIO 79</td></tr>
+<tr><td>LMK RESET</td><td>H14</td><td>EMIO GPIO bit 2</td><td>GPIO 80</td></tr>
+<tr><td>LMK SYNC</td><td>H15</td><td>EMIO GPIO bit 3</td><td>GPIO 81</td></tr>
+</table>
+<div class="box note"><b>Two numbering subtleties</b>
+<p><b>GPIO 78?</b> The PS GPIO controller numbers its 78 MIO lines 0–77; EMIO lines continue from 78. EMIO bit 0 is therefore GPIO 78.</p>
+<p><b>chip_select = 2 but wired to SS0?</b> The vendor's SPI driver enables <i>decoded</i> slave-select mode, in which the three
+SS lines carry a binary number instead of one-hot selects. The value 2 (binary 010) drives SS0 low, so the LMK
+is selected. Keep the vendor driver's setting unchanged.</p>
+<p><b>RESET is active-high.</b> Writing 0 to the LMK RESET line lets the chip run; the vendor's register table then performs a
+software reset as its first write.</p></div>
+
+<h2 id="s9">9. The software side: what the A53 must do</h2>
+<p>In bare-metal mode there is no operating system. One program runs on one A53 core, and Xilinx supplies
+<b>drivers</b> (plain C libraries) for every hardened peripheral and IP. Three drivers do all the work today:</p>
+<table class="cfg">
+<tr><th>Driver</th><th>Header</th><th>Used for</th></tr>
+<tr><td>XGpioPs</td><td><code>xgpiops.h</code></td><td>Driving the LMK REF_SEL / RESET / SYNC lines (EMIO GPIO 78–81)</td></tr>
+<tr><td>XSpiPs</td><td><code>xspips.h</code></td><td>Writing the LMK04828's registers over SPI1</td></tr>
+<tr><td>XRFdc</td><td><code>xrfdc.h</code></td><td>Starting/stopping tiles, reading status, setting the NCO, inverse sinc and output current</td></tr>
+</table>
+<p>The board vendor wrote a working LMK04828 driver: <code>spi_ctrl.c</code>, <code>spi_ctrl.h</code> and the
+136-entry register table that produces the 400 MHz tile references. Both files are attached to this project. We keep the
+register table exactly as it is, adapt the driver to Vitis 2024.2 with a few small edits (Section 12.3), and write only the
+application around it. <a href="#fig-F14">Figure 18</a> is the complete program flow; Section 12.4 specifies it in detail.</p>
+<figure class="med" id="fig-F14"><img alt="" src="img/F14-software-flow.png"/>
+<figcaption><b>Figure 18.</b> Program flow of the bare-metal application. Purple steps talk to the clock chip, orange steps to the RFDC.
+</figcaption></figure>
+
+<h2 class="part">Part B — Build</h2>
+<h2 id="s10">10. What you are going to build</h2>
+<figure class="wide" id="fig-F12"><img alt="" src="img/F12-t01-system.png"/>
+<figcaption><b>Figure 19.</b> The complete Tutorial 01 block design. Keep this figure open while you work through Section 11.
+</figcaption></figure>
+<h3 id="s10-1">10.1 What you need</h3>
+<table>
+<tr><th>Item</th><th>Notes</th></tr>
+<tr><td>RF47-115 board with 12 V supply</td><td>Supply into J27, switch SW6</td></tr>
+<tr><td>USB-C cable</td><td>To <b>J10</b> (RFSoC JTAG + UART)</td></tr>
+<tr><td>SMP-to-SMA cable (or SMP-SMP + SMP-SMA adapter)</td><td>50 Ω, rated to at least 3 GHz</td></tr>
+<tr><td>10 dB SMA attenuator (optional)</td><td>Not needed for this board: its output never exceeded −14 dBm in our tests (32 mA output current), far below what an analyser input tolerates, so we measured without one. Fit one if your instrument's input is delicate, or whenever you are unsure of a source's level.</td></tr>
+<tr><td>Spectrum analyser covering at least 3 GHz</td><td>An oscilloscope with ≥ 1 GHz bandwidth works for the 500 MHz tone, but not for the experiments</td></tr>
+<tr><td>PC with Vivado and Vitis 2024.2</td><td>Plus a serial terminal (PuTTY, minicom, screen, or the Vitis serial monitor)</td></tr>
+<tr><td>This project's attachments</td><td>Five files, listed in the next table. Nothing else is needed from the board vendor.</td></tr>
+</table>
+<p><b>Files attached to this project.</b> Everything you need beyond Vivado and Vitis is attached to this project. Download the files from the <b>Code</b> section at the end of
+this page and save them in one folder <b>without spaces</b> in its path, for example <code>~/t01-files</code> (Linux) or
+<code>C:\t01-files</code> (Windows). The steps below refer to that folder.</p>
+<table class="cfg" id="tab-attach">
+<tr><th>File</th><th>What it is</th><th>Used in</th></tr>
+<tr><td><code>rf47_ps_preset.tcl</code></td><td>The PS settings from the board vendor's working design (DDR4, MIO pins, PS clocks), with USB 3.0 switched off</td><td>Section 11.4</td></tr>
+<tr><td><code>spi_ctrl.c</code>, <code>spi_ctrl.h</code></td><td>The board vendor's LMK04828 clock-chip driver, exactly as shipped for Vitis 2020.2</td><td>Section 12.3</td></tr>
+<tr><td><code>spi_ctrl_2024.2.diff</code></td><td>Our edits to those two files (<a href="#tab-vendor">Table 9</a>) as a patch, to compare against your own edits</td><td>Section 12.3</td></tr>
+<tr><td><code>main.c</code></td><td>The finished bare-metal application that produced every measurement in this tutorial</td><td>Section 12.4</td></tr>
+</table>
+<h3 id="s10-2">10.2 The plan</h3>
+<ol>
+<li>Create a Vivado project for the XCZU47DR.</li>
+<li>Build the block design of <a href="#fig-F12">Figure 19</a>: PS, RFDC, two constants, interconnect, resets.</li>
+<li>Give the EMIO pins package locations, implement, and export the hardware.</li>
+<li>In Vitis, create a platform and a bare-metal application that brings up the clock and the DAC.</li>
+<li>Connect the analyser, run the program, and measure.</li>
+</ol>
+
+<h2 id="s11">11. Vivado: hardware design</h2>
+<div class="box tip"><b>Before you start</b>
+Open a terminal and run <code>source /home/&lt;you&gt;/xilinx/Vivado/2024.2/settings64.sh</code> followed by <code>vivado &amp;</code>.
+On Windows, start Vivado 2024.2 from the Start menu. Keep at least 10 GB of free disk space for the project.</div>
+<h3 id="s11-1">11.1 Create the project</h3>
+<ol class="steps">
+<li>On the Vivado start page click <span class="ui">Create Project</span>, then <span class="ui">Next</span>.</li>
+<li>Project name <code>t01_first_tone</code>; choose a location <b>without spaces</b> in the path; keep
+    <span class="ui">Create project subdirectory</span> ticked. <span class="ui">Next</span>.
+    <span class="why">Spaces in paths break several Xilinx scripts, especially in Vitis.</span></li>
+<li>Select <span class="ui">RTL Project</span> and tick <span class="ui">Do not specify sources at this time</span>. <span class="ui">Next</span>.
+    <span class="why">The block design will generate all the HDL we need.</span></li>
+<li>On <span class="ui">Default Part</span> stay on the <span class="ui">Parts</span> tab and type <code>xczu47dr-ffve1156-2-e</code>
+    into the search box. Select the single result. <span class="ui">Next</span>, then <span class="ui">Finish</span>.
+    <span class="why">The board ships no Vivado board file, so we target the bare part. Note the package is <b>FFVE1156</b>; the
+    vendor's operation manual misprints it as 1516.</span></li>
+</ol>
+<figure class="shot" id="shot-S02"><img alt="New Project wizard, Default Part page, with xczu47dr-ffve1156-2-e selected." src="img/T01-vivado-part-selection.png"/><figcaption><b>Screenshot S02.</b> New Project wizard, Default Part page, with xczu47dr-ffve1156-2-e selected.</figcaption></figure>
+<h3 id="s11-2">11.2 Create the block design</h3>
+<ol class="steps">
+<li>In the <span class="ui">Flow Navigator</span> (left pane), under <span class="ui">IP INTEGRATOR</span>, click
+    <span class="ui">Create Block Design</span>.</li>
+<li>Keep the name <code>design_1</code>, directory <span class="ui">&lt;Local to Project&gt;</span>, source set
+    <span class="ui">Design Sources</span>. Click <span class="ui">OK</span>. An empty <span class="ui">Diagram</span> canvas opens.</li>
+</ol>
+<h3 id="s11-3">11.3 Add the processing system</h3>
+<ol class="steps">
+<li>Click the <kbd>+</kbd> button on the diagram toolbar (or press <kbd>Ctrl</kbd>+<kbd>I</kbd>), type
+    <code>Zynq UltraScale+ MPSoC</code> and double-click the result. A block named <code>zynq_ultra_ps_e_0</code> appears.
+    <span class="why">The RFSoC's PS is the same Zynq UltraScale+ MPSoC processing system found in MPSoC devices.</span></li>
+<li>A green banner offers <span class="ui">Run Block Automation</span>. <b>Ignore it.</b>
+<span class="why">Block automation applies a <i>board</i> preset; without a board file it would leave the PS at generic
+    defaults, which do not match this board's DDR4 or MIO wiring.</span></li>
+</ol>
+<h3 id="s11-4">11.4 Apply the RF47-115 PS preset</h3>
+<p>The PS has several hundred settings that describe how the core board is wired: the DDR4 chips and their timing,
+which MIO pins carry the UART, Ethernet, SD card, eMMC, QSPI and USB, the 33.333 MHz PS reference crystal, and more.
+Entering them by hand would take hours and invite mistakes. The vendor's working design contains all of them, and this
+project's attachments include them as a preset file, <code>rf47_ps_preset.tcl</code>.</p>
+<ol class="steps">
+<li>Menu <span class="ui">Tools</span> → <span class="ui">Run Tcl Script…</span>, browse to
+    <code>rf47_ps_preset.tcl</code> in the folder where you saved the attachments (Section 10.1), click <span class="ui">OK</span>.
+    The Tcl Console prints the property updates; no errors should appear.
+    <span class="why">The script applies the settings to the block named <code>zynq_ultra_ps_e_0</code>. Do not rename the PS block before running it.</span></li>
+<li>The PS block grows new pins. You should now see <code>M_AXI_HPM0_LPD</code>, <code>pl_clk0</code>,
+    <code>pl_clk1</code>, <code>pl_resetn0</code>, <code>SPI_0</code>, <code>SPI_1</code>, <code>GPIO_0</code> and
+    <code>maxihpm0_lpd_aclk</code>.</li>
+</ol>
+<figure class="shot" id="shot-S03"><img alt="The PS block after the preset is applied." src="img/T01-run-tcl-preset.png"/><figcaption><b>Screenshot S03.</b> The PS block after the preset is applied.</figcaption></figure>
+<p>Now open the PS configuration and <b>check</b>, without changing anything, the settings this tutorial depends on.
+Double-click the PS block; the <span class="ui">Re-customize IP</span> window opens with a <span class="ui">Page Navigator</span> on the left.</p>
+<table class="cfg wrapfirst">
+<tr><th style="width:44%">Page → section</th><th style="width:30%">Expected setting</th><th>Why it matters today</th></tr>
+<tr><td>I/O Configuration → Low Speed → I/O Peripherals → UART</td><td>UART 0 enabled, <code>MIO 38 .. 39</code></td><td>Your serial terminal</td></tr>
+<tr><td>I/O Configuration → Low Speed → I/O Peripherals → SPI</td><td>SPI 0 and SPI 1 enabled, both <code>EMIO</code></td><td>SPI 1 programs the LMK04828</td></tr>
+<tr><td>I/O Configuration → Low Speed → I/O Peripherals → GPIO</td><td>GPIO EMIO enabled, width <code>4</code></td><td>LMK REF_SEL0/1, RESET, SYNC</td></tr>
+<tr><td>Clock Configuration → Output Clocks → Low Power Domain Clocks → PL Fabric Clocks</td><td>PL0 = <code>100</code> MHz, PL1 = <code>10</code> MHz (the Actual Frequency column reads 99.999001 and 9.999900: the PS PLLs cannot divide down to exactly 100 MHz, which is normal)</td><td>PL0 clocks the AXI4-Lite control path; PL1 is unused</td></tr>
+<tr><td>DDR Configuration</td><td>DDR 4, Components, 64-bit, 8 Gbit devices, x16</td><td>The A53 program runs from this memory</td></tr>
+<tr><td>PS-PL Configuration → PS-PL Interfaces → Master Interface</td><td>Only <code>AXI HPM0 LPD</code> ticked</td><td>Our single control port (§8.1)</td></tr>
+<tr><td>I/O Configuration → High Speed → USB 0 and USB 1</td><td>USB 2.0 enabled, <b>USB 3.0 unticked</b> on both</td><td>The only setting the series changes from the vendor's; see the box below</td></tr>
+</table>
+<div class="box note"><b>Why the preset switches USB 3.0 off</b>
+The vendor configuration runs USB 3.0 over two PS-GTR transceiver lanes. Their reference clock comes from the carrier board and is
+not running when only the RFSoC side is used. With USB 3.0 enabled, the PS start-up code waits for a transceiver PLL that never locks,
+and Vitis stops with <code>Mask poll failed at ADDRESS: 0XFD4023E4</code> before your program even loads. The last block of
+<code>rf47_ps_preset.tcl</code> turns USB 3.0 off; USB 2.0 is unaffected, and nothing in this series uses USB 3.0.</div>
+<figure class="shot" id="shot-S04"><img alt="Re-customize IP → I/O Configuration, with the UART, SPI and GPIO rows expanded." src="img/T01-ps-io-configuration.png"/><figcaption><b>Screenshot S04.</b> Re-customize IP → I/O Configuration, with the UART, SPI and GPIO rows expanded.</figcaption></figure>
+<figure class="shot" id="shot-S05"><img alt="Re-customize IP → Clock Configuration → Output Clocks, PL Fabric Clocks expanded." src="img/T01-ps-clock-configuration.png"/><figcaption><b>Screenshot S05.</b> Re-customize IP → Clock Configuration → Output Clocks, PL Fabric Clocks expanded.</figcaption></figure>
+<figure class="shot" id="shot-S06"><img alt="Re-customize IP → PS-PL Configuration → Master Interface, HPM0 LPD ticked." src="img/T01-ps-pl-interfaces.png"/><figcaption><b>Screenshot S06.</b> Re-customize IP → PS-PL Configuration → Master Interface, HPM0 LPD ticked.</figcaption></figure>
+<p>Click <span class="ui">Cancel</span> (or <span class="ui">OK</span> if you changed nothing) to close the dialog.</p>
+<h3 id="s11-5">11.5 Add and configure the RF Data Converter</h3>
+<ol class="steps">
+<li>Add IP (<kbd>Ctrl</kbd>+<kbd>I</kbd>): <code>Zynq UltraScale+ RF Data Converter</code>. The block
+    <code>usp_rf_data_converter_0</code> appears. Double-click it.</li>
+<li>On the <span class="ui">Basic</span> tab make sure <span class="ui">Converter Setup</span> is <code>Advanced</code> (the default).
+    <span class="why">Advanced exposes every per-tile setting. Simple mode hides the ones we need.</span></li>
+</ol>
+<h4>11.5.1 Turn everything off except DAC tile 230, block 0</h4>
+<p>By default the IP enables ADC tile 224, which we do not use. An enabled but unclocked tile
+would wait forever for a clock that the LMK never sends to it.</p>
+<ol class="steps">
+<li>Go to the ADC tile 224 configuration and <b>untick</b> <span class="ui">Enable ADC</span> on every converter of that tile. Check tiles 225, 226 and
+    227: no ADC should remain enabled.</li>
+<li>Go to the DAC tile 230 configuration and tick <span class="ui">Enable DAC</span> for <b>DAC 0</b> only.
+    Leave DAC tiles 228, 229 and 231 with nothing enabled.</li>
+</ol>
+<figure class="shot" id="shot-S07"><img alt="RFDC configuration showing all ADC converters disabled." src="img/T01-rfdc-adc-disabled.png"/><figcaption><b>Screenshot S07.</b> RFDC configuration showing all ADC converters disabled.</figcaption></figure>
+<h4>11.5.2 DAC block settings</h4>
+<p>Still on DAC tile 230, set the fields for <b>DAC 0</b> as in <a href="#tab-dacblock">Table 4</a>.</p>
+<table class="cfg" id="tab-dacblock">
+<caption><b>Table 4.</b> DAC tile 230, DAC 0 settings.</caption>
+<tr><th>Field</th><th>Value</th><th>Reason</th></tr>
+<tr><td>Interpolation Mode</td><td><code>8x</code></td><td>500 MS/s from the fabric → 4 GS/s at the DAC (§4.4)</td></tr>
+<tr><td>Samples per AXI4-Stream Cycle</td><td><code>2</code></td><td>The IP counts 16-bit words: I + Q = one complex sample per 32-bit word at 500 MHz (§6.2, §7.2). The list starts at 2; the default 16 would give 62.5 MHz. The line under the field must then read <i>Required AXI4-Stream clock: 500.000 MHz</i></td></tr>
+<tr><td>Mixer Type</td><td><code>Fine</code></td><td>48-bit NCO, any frequency (§5.4)</td></tr>
+<tr><td>Mixer Mode</td><td><code>I/Q → Real</code></td><td>Complex input, single real output (§5.2). This also makes the AXI4-Stream carry I/Q pairs.</td></tr>
+<tr><td>NCO Frequency (GHz)</td><td><code>0.5</code></td><td>Power-on tone frequency; software can change it later</td></tr>
+<tr><td>Nyquist Zone</td><td><code>Zone 1</code></td><td>We want the 0–2 GHz output</td></tr>
+<tr><td>Decoder Mode</td><td><code>SNR Optimized</code></td><td>Default; best noise floor for a single tone</td></tr>
+<tr><td>Inverse Sinc Filter</td><td>unticked</td><td>Off at start; Experiment 2 switches it from software</td></tr>
+<tr><td>Analog Output Data</td><td><code>Real</code> (default)</td><td>One real signal leaves the DAC</td></tr>
+<tr><td>Datapath Mode</td><td><code>DUC 0 to Fs/2</code> (default)</td><td>The normal interpolating path, output in the first Nyquist zone</td></tr>
+<tr><td>Output Power</td><td><code>20.0</code> (default)</td><td>Full-scale current in mA (allowed 2.25 – 40.5). It is a tile setting: find it under <span class="ui">Variable Output Current</span>, above the DAC 0 / DAC 1 tabs. Software can change it later (menu key <kbd>v</kbd>)</td></tr>
+</table>
+<figure class="shot" id="shot-S08"><img alt="DAC tile 230 configuration with DAC 0 enabled and the settings entered." src="img/T01-rfdc-dac230-config.png"/><figcaption><b>Screenshot S08.</b> DAC tile 230 configuration with DAC 0 enabled and the <a href="#tab-dacblock">Table 4</a> settings entered.</figcaption></figure>
+<h4>11.5.3 Tile clocking</h4>
+<p>Open the <span class="ui">System Clocking</span> tab and set the row for <b>DAC tile 230</b>:</p>
+<table class="cfg" id="tab-clk">
+<caption><b>Table 5.</b> DAC tile 230 clocking settings.</caption>
+<tr><th>Field</th><th>Value</th><th>Reason</th></tr>
+<tr><td>Sampling Rate (GSPS)</td><td><code>4.0</code></td><td>Matches the vendor LMK plan (default 6.4 is wrong for this board)</td></tr>
+<tr><td>PLL / Enable PLL</td><td>ticked</td><td>The tile multiplies its reference internally</td></tr>
+<tr><td>Reference Clock (MHz)</td><td><code>400.000</code></td><td>What the LMK04828 sends to tile 230 (§7.2)</td></tr>
+<tr><td>Clock Out (MHz)</td><td><code>500.000</code></td><td>Makes <code>clk_dac2</code> equal to the required stream clock</td></tr>
+<tr><td>Clock Source / Distribute Clock</td><td>Tile230 / Off (defaults)</td><td>Tile 230 clocks itself and forwards nothing</td></tr>
+</table>
+<p>Now read the computed column <span class="ui">Fabric Clock (MHz)</span> in the DAC 230 row (the Basic tab shows the same number as
+<i>Required AXI4-Stream clock</i>). It must show <b>500.000 MHz</b>. If it shows 62.5 MHz, Samples per AXI4-Stream Cycle is still at its
+default 16; go back to <a href="#tab-dacblock">Table 4</a> and set it to 2.</p>
+<div class="box why"><b>Why we force Clock Out to 500 MHz</b>
+The tile's <code>clk_dac2</code> output is a convenience clock. Its default here would be 62.5 MHz, which is <i>not</i> the frequency the
+AXI4-Stream port needs. Setting it to the required stream clock lets us drive <code>s2_axis_aclk</code> directly from
+<code>clk_dac2</code>, with no clocking wizard and no extra PLL. It is guaranteed to be frequency-locked to the DAC, because it is derived from the same tile PLL.</div>
+<figure class="shot" id="shot-S09"><img alt="RFDC System Clocking tab, DAC tile 230 row: 4.0 GSPS, PLL on, 400 MHz reference, 500 MHz clock out, 500 MHz required AXI4-Stream clock." src="img/T01-rfdc-system-clocking.png"/><figcaption><b>Screenshot S09.</b> RFDC System Clocking tab, DAC tile 230 row: 4.0 GSPS, PLL on, 400 MHz reference, 500 MHz clock out, 500 MHz required AXI4-Stream clock.</figcaption></figure>
+<p>Click <span class="ui">OK</span>. The RFDC block now shows exactly five interfaces: <code>s_axi</code>, <code>s20_axis</code>,
+<code>dac2_clk</code>, <code>sysref_in</code> and <code>vout20</code>, plus clock/reset pins. If you see <code>vin…</code> or
+<code>m…_axis</code> ports, an ADC is still enabled.</p>
+<h3 id="s11-6">11.6 The constant I/Q source</h3>
+<ol class="steps">
+<li>Add IP <code>Constant</code> (it is called <code>xlconstant_0</code>). Double-click it and set
+    <span class="ui">Const Width</span> = <code>32</code>, <span class="ui">Const Val</span> = <code>0x00004000</code>. <span class="ui">OK</span>.
+    <span class="why">Bits [15:0] = I = 0x4000 (+0.5 FS), bits [31:16] = Q = 0 (§6.2).</span></li>
+<li>Add a second <code>Constant</code> (<code>xlconstant_1</code>). Leave it at width 1, value 1.
+    <span class="why">This drives TVALID permanently high (§8.2).</span></li>
+<li>Add a third <code>Constant</code> (<code>xlconstant_2</code>), also width 1, value 1. It ties off the SPI slave-select input (Step 11.8.4).</li>
+<li>On the RFDC block, click the small <kbd>+</kbd> next to <code>s20_axis</code> to expand the interface into its individual
+    signals: <code>s20_axis_tdata[31:0]</code>, <code>s20_axis_tvalid</code>, <code>s20_axis_tready</code>.</li>
+<li>Drag a wire from <code>xlconstant_0/dout</code> to <code>s20_axis_tdata</code>, and from <code>xlconstant_1/dout</code> to
+    <code>s20_axis_tvalid</code>. Leave <code>s20_axis_tready</code> unconnected.
+    <span class="why">TREADY is an output of the DAC. With a constant source we have nothing to stall, so we can ignore it.</span></li>
+</ol>
+<figure class="shot" id="shot-S10"><img alt="Close-up of the expanded s20_axis interface with both constants connected." src="img/T01-bd-constants-to-s20axis.png"/><figcaption><b>Screenshot S10.</b> Close-up of the expanded s20_axis interface with both constants connected.</figcaption></figure>
+<h3 id="s11-7">11.7 Control bus, clocks and resets</h3>
+<ol class="steps">
+<li>Add IP <code>AXI SmartConnect</code> (<code>smartconnect_0</code>). Double-click it, set <span class="ui">Number of Slave Interfaces</span> = <code>1</code>
+    and <span class="ui">Number of Master Interfaces</span> = <code>1</code>.</li>
+<li>Add two <code>Processor System Reset</code> blocks: <code>proc_sys_reset_0</code> for the 100 MHz control domain and
+    <code>proc_sys_reset_1</code> for the 500 MHz data domain.</li>
+<li>Make the interface connections (drag between the interface pins, which are thicker):
+    <code>zynq_ultra_ps_e_0/M_AXI_HPM0_LPD</code> → <code>smartconnect_0/S00_AXI</code>, and
+    <code>smartconnect_0/M00_AXI</code> → <code>usp_rf_data_converter_0/s_axi</code>.</li>
+<li><b>Control-domain clock.</b> Connect <code>zynq_ultra_ps_e_0/pl_clk0</code> to all four of:
+    <code>zynq_ultra_ps_e_0/maxihpm0_lpd_aclk</code>, <code>smartconnect_0/aclk</code>,
+    <code>usp_rf_data_converter_0/s_axi_aclk</code>, <code>proc_sys_reset_0/slowest_sync_clk</code>.</li>
+<li><b>Data-domain clock.</b> Connect <code>usp_rf_data_converter_0/clk_dac2</code> to
+    <code>usp_rf_data_converter_0/s2_axis_aclk</code> and <code>proc_sys_reset_1/slowest_sync_clk</code>.
+    <span class="why">The RFDC supplies its own stream clock (§7.3).</span></li>
+<li><b>Reset source.</b> Connect <code>zynq_ultra_ps_e_0/pl_resetn0</code> to <code>ext_reset_in</code> of <b>both</b> reset blocks.</li>
+<li><b>Control-domain reset.</b> Connect <code>proc_sys_reset_0/peripheral_aresetn</code> to <code>smartconnect_0/aresetn</code> and
+    <code>usp_rf_data_converter_0/s_axi_aresetn</code>.</li>
+<li><b>Data-domain reset.</b> Connect <code>proc_sys_reset_1/peripheral_aresetn</code> to <code>usp_rf_data_converter_0/s2_axis_aresetn</code>.
+    <span class="why">Until <code>clk_dac2</code> starts, this reset block simply holds the stream in reset. Once the clock appears, it releases it
+    cleanly and synchronously.</span></li>
+</ol>
+<div class="box tip"><b>Shortcut that gives the same result</b>
+Vivado's <span class="ui">Run Connection Automation</span> can create the SmartConnect and the control-domain reset block for the
+<code>s_axi</code> link automatically (choose <code>/zynq_ultra_ps_e_0/pl_clk0</code> as the clock source). It names them
+<code>axi_smc</code> and <code>rst_ps8_0_100M</code>. Either way is fine. The manual way above shows you exactly what is connected and why.</div>
+<h3 id="s11-8">11.8 Bring signals to the outside world</h3>
+<h4>11.8.1 RFDC dedicated pins</h4>
+<ol class="steps">
+<li>Right-click the <code>dac2_clk</code> interface on the RFDC → <span class="ui">Make External</span>. Repeat for
+    <code>sysref_in</code> and <code>vout20</code>. Ports <code>dac2_clk_0</code>, <code>sysref_in_0</code> and <code>vout20_0</code> appear.
+    <span class="why">These connect to <b>dedicated</b> converter pins. Vivado places them automatically, and you never write constraints for them.</span></li>
+</ol>
+<h4>11.8.2 SPI1 for the LMK04828</h4>
+<ol class="steps">
+<li>Expand the <code>SPI_1</code> interface on the PS block with its <kbd>+</kbd> to reveal the individual <code>emio_spi1_*</code> pins.</li>
+<li>Right-click each of these four pins → <span class="ui">Make External</span>:
+    <code>emio_spi1_sclk_o</code>, <code>emio_spi1_m_o</code>, <code>emio_spi1_ss_o_n</code>, <code>emio_spi1_m_i</code>.
+    Vivado names the ports with a <code>_0</code> suffix, for example <code>emio_spi1_sclk_o_0</code>.
+    <span class="why"><code>m</code> means <i>master</i>: <code>m_o</code> is the data the PS sends (MOSI) and <code>m_i</code> the data it receives (MISO).
+    Do not pick <code>emio_spi1_s_i</code>, the input the controller uses when it is a <i>slave</i>. The LMK would still be programmed, but every
+    read-back, including the lock check, would return 0.</span></li>
+<li>Wire <code>emio_spi1_sclk_o</code> also to <code>emio_spi1_sclk_i</code> on the same block.
+    <span class="why">The vendor design loops the SPI clock back to its input; we copy that to keep the controller identical.</span></li>
+</ol>
+<h4>11.8.3 GPIO for the LMK control lines</h4>
+<ol class="steps">
+<li>Expand <code>GPIO_0</code> on the PS, right-click <code>emio_gpio_o[3:0]</code> → <span class="ui">Make External</span>
+    (port <code>emio_gpio_o_0[3:0]</code>).</li>
+</ol>
+<h4>11.8.4 Tie off the SPI slave-select input</h4>
+<ol class="steps">
+<li>Connect <code>xlconstant_2/dout</code> (value 1) to <code>zynq_ultra_ps_e_0/emio_spi1_ss_i_n</code>.
+    <span class="why">An SPI controller in master mode watches its own SS input. If it ever saw it low, it would assume another master
+    was driving the bus and declare a <i>mode fault</i>. Tying it high prevents that.</span></li>
+</ol>
+<figure class="shot" id="shot-S11"><img alt="The complete block design (compare with the block-design figure in Section 10)." src="img/T01-bd-complete.png"/><figcaption><b>Screenshot S11.</b> The complete block design (compare with the block-design figure in Section 10).</figcaption></figure>
+<h3 id="s11-9">11.9 Addresses, validation and the HDL wrapper</h3>
+<ol class="steps">
+<li>Open the <span class="ui">Address Editor</span> tab (next to Diagram). If <code>usp_rf_data_converter_0</code> shows as
+    unassigned, right-click → <span class="ui">Assign</span> (or click <span class="ui">Assign All</span>). It should land at
+    <span class="ui">Master Base Address</span> <b><code>0x8000_0000</code></b>, <span class="ui">Range</span> <b>256K</b>, high address <code>0x8003_FFFF</code>.</li>
+<li>Back on the diagram, press <kbd>F6</kbd> (<span class="ui">Validate Design</span>). Expected result: <i>"Validation successful. There are no errors or critical warnings in this design."</i></li>
+<li>In the <span class="ui">Sources</span> window, right-click <code>design_1.bd</code> → <span class="ui">Create HDL Wrapper…</span> →
+    <span class="ui">Let Vivado manage wrapper and auto-update</span> → <span class="ui">OK</span>. <code>design_1_wrapper</code> becomes the top module.</li>
+</ol>
+<figure class="shot" id="shot-S12"><img alt="Address Editor with the RFDC at 0x8000_0000, 256K." src="img/T01-address-editor.png"/><figcaption><b>Screenshot S12.</b> Address Editor with the RFDC at 0x8000_0000, 256K.</figcaption></figure>
+<figure class="shot" id="shot-S13"><img alt='The "Validation successful" message box.' src="img/T01-validate-success.png"/><figcaption><b>Screenshot S13.</b> The "Validation successful" message box.</figcaption></figure>
+<h3 id="s11-10">11.10 Pin assignment with the I/O Planning view</h3>
+<p>The eight EMIO ports must be told which package pins to use. Rather than typing a constraints file, we use Vivado's
+graphical I/O planner, which writes the file for us.</p>
+<ol class="steps">
+<li>In the <span class="ui">Flow Navigator</span> click <span class="ui">Run Synthesis</span> → <span class="ui">OK</span> in the launch dialog. Wait (≈ 5–10 minutes).</li>
+<li>When asked, choose <span class="ui">Open Synthesized Design</span>. From the layout selector at the top right choose
+    <span class="ui">I/O Planning</span>. The <span class="ui">I/O Ports</span> window appears at the bottom.</li>
+<li>Expand <span class="ui">All ports</span> → <span class="ui">Scalar ports</span> and <span class="ui">emio_gpio_o_0</span>. For each port fill in the
+    <span class="ui">Package Pin</span> and <span class="ui">I/O Std</span> columns from <a href="#tab-pins">Table 6</a>.</li>
+</ol>
+<table class="cfg" id="tab-pins">
+<caption><b>Table 6.</b> EMIO pin assignments (all in bank 88, 3.3 V).</caption>
+<tr><th>Port</th><th>Package Pin</th><th>I/O Std</th><th>Board signal</th></tr>
+<tr><td>emio_spi1_sclk_o_0</td><td>F14</td><td>LVCMOS33</td><td>LMK04828 SCLK</td></tr>
+<tr><td>emio_spi1_m_o_0</td><td>G13</td><td>LVCMOS33</td><td>LMK04828 SDIO</td></tr>
+<tr><td>emio_spi1_m_i_0</td><td>K14</td><td>LVCMOS33</td><td>LMK04828 readback</td></tr>
+<tr><td>emio_spi1_ss_o_n_0</td><td>H13</td><td>LVCMOS33</td><td>LMK04828 CS</td></tr>
+<tr><td>emio_gpio_o_0[0]</td><td>J13</td><td>LVCMOS33</td><td>LMK REF_SEL0</td></tr>
+<tr><td>emio_gpio_o_0[1]</td><td>J14</td><td>LVCMOS33</td><td>LMK REF_SEL1</td></tr>
+<tr><td>emio_gpio_o_0[2]</td><td>H14</td><td>LVCMOS33</td><td>LMK RESET</td></tr>
+<tr><td>emio_gpio_o_0[3]</td><td>H15</td><td>LVCMOS33</td><td>LMK SYNC</td></tr>
+</table>
+<ol class="steps" start="4">
+<li>Leave <code>dac2_clk_0_*</code>, <code>sysref_in_0_*</code> and <code>vout20_0_*</code> alone. They are already fixed (you will
+    see their pins filled in and greyed).</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>S</kbd>. Vivado asks for a constraints file: choose <span class="ui">Create a new file</span>, name
+    <code>t01_pins</code>, <span class="ui">OK</span>. Click <span class="ui">OK</span> on the warning that synthesis is out of date.</li>
+</ol>
+<figure class="shot" id="shot-S14"><img alt="I/O Ports window with all eight EMIO ports assigned (Package Pin + LVCMOS33)." src="img/T01-io-planning.png"/><figcaption><b>Screenshot S14.</b> I/O Ports window with all eight EMIO ports assigned (Package Pin + LVCMOS33).</figcaption></figure>
+<div class="box note"><b>What just happened</b>
+Vivado wrote <code>t01_pins.xdc</code> into the project, with one <code>set_property PACKAGE_PIN</code> and one
+<code>set_property IOSTANDARD</code> line per port. Open it from <span class="ui">Sources → Constraints</span> and read it: this is the
+same thing an experienced engineer would type by hand.</div>
+<h3 id="s11-11">11.11 Implement, check timing, export</h3>
+<ol class="steps">
+<li><span class="ui">Flow Navigator</span> → <span class="ui">Generate Bitstream</span>. Accept the prompt to run synthesis and implementation first. Allow 15–30 minutes.</li>
+<li>When it finishes choose <span class="ui">Open Implemented Design</span>, then <span class="ui">Reports → Timing → Report Timing Summary</span> (or look at the
+    <span class="ui">Design Timing Summary</span> tab). All three numbers WNS, WHS and WPWS must be <b>positive</b>. In our reference build
+    WNS = +0.843 ns with 4,422 LUTs (≈ 1 % of the device).</li>
+<li>Menu <span class="ui">File</span> → <span class="ui">Export</span> → <span class="ui">Export Hardware…</span> → <span class="ui">Next</span> →
+    select <span class="ui">Include bitstream</span> → <span class="ui">Next</span>; name <code>t01_first_tone</code>, location: your project folder →
+    <span class="ui">Finish</span>. You now have <code>t01_first_tone.xsa</code>.
+    <span class="why">The XSA ("Xilinx Support Archive") is the hand-off to software: it contains the bitstream, the PS configuration, and the
+    address map that the drivers need.</span></li>
+</ol>
+<figure class="shot" id="shot-S15"><img alt="Design Timing Summary with all constraints met." src="img/T01-timing-summary.png"/><figcaption><b>Screenshot S15.</b> Design Timing Summary with all constraints met.</figcaption></figure>
+<div class="box theory"><b>Reading the timing report</b>
+<b>WNS</b> (worst negative slack) is how much margin the slowest path has in meeting its clock period; positive means it meets.
+The critical clock here is <code>RFDAC2_CLK</code> at 2.0 ns (500 MHz). Even with almost no logic, Vivado must check the paths
+into the converter's FIFO at that speed. <b>WHS</b> checks hold time and <b>WPWS</b> checks clock pulse widths.</div>
+
+<h2 id="s12">12. Vitis: the bare-metal application</h2>
+<h3 id="s12-1">12.1 Create the platform</h3>
+<ol class="steps">
+<li>Start Vitis 2024.2 from a terminal (<code>source …/Vitis/2024.2/settings64.sh; vitis &amp;</code>), on Ubuntu with the work-around in
+    the box below, and pick an empty folder, for example <code>t01_sw</code>, as the workspace.</li>
+<li><span class="ui">File</span> → <span class="ui">New Component</span> → <span class="ui">Platform</span>. Name <code>t01_platform</code>. <span class="ui">Next</span>.</li>
+<li>Choose <span class="ui">Hardware Design</span> and browse to <code>t01_first_tone.xsa</code>. <span class="ui">Next</span>.</li>
+<li>Operating system <code>standalone</code>, processor <code>psu_cortexa53_0</code>. Keep <span class="ui">Generate Boot artifacts</span> ticked.
+    <span class="ui">Next</span> → <span class="ui">Finish</span>.
+    <span class="why">"Boot artifacts" are the First-Stage Boot Loader (FSBL) and PMU firmware. Vitis also uses their initialisation code when it
+    launches your program over JTAG, so the DDR4 and clocks are set up before your <code>main()</code> runs.</span></li>
+<li>In the <span class="ui">Flow</span> panel select <code>t01_platform</code> and click <span class="ui">Build</span>.</li>
+</ol>
+<div class="box warn"><b>Ubuntu: "Unable to generate Doxyfile template"</b>
+<p>If your Linux machine has <code>doxygen</code> installed, creating this platform fails while building libmetal, with
+<code>Unable to generate Doxyfile template</code> and <code>GLIBCXX_3.4.30 not found</code> in the log. Vitis puts its own, older
+<code>libstdc++</code> on the library path, the system doxygen cannot start with it, and libmetal's build calls doxygen. The fix leaves Vitis
+untouched: give Vitis a doxygen that runs with the system libraries. Once:</p>
+<pre class="term">mkdir -p ~/vitis-env
+printf '#!/bin/sh\nexec env -u LD_LIBRARY_PATH /usr/bin/doxygen "$@"\n' &gt; ~/vitis-env/doxygen
+chmod +x ~/vitis-env/doxygen</pre>
+<p>Then start Vitis like this every time:</p>
+<pre class="term">source ~/xilinx/Vitis/2024.2/settings64.sh
+export PATH=~/vitis-env:$PATH
+vitis &amp;</pre></div>
+<figure class="shot" id="shot-S16"><img alt="Vitis with t01_platform built successfully." src="img/T01-vitis-platform.png"/><figcaption><b>Screenshot S16.</b> Vitis with t01_platform built successfully.</figcaption></figure>
+<h3 id="s12-2">12.2 Check the RFDC library dependency</h3>
+<ol class="steps">
+<li>Expand <code>t01_platform</code> → <span class="ui">Settings</span> → <code>vitis-comp.json</code>, then
+    <span class="ui">psu_cortexa53_0</span> → <span class="ui">standalone_psu_cortexa53_0</span> → <span class="ui">Board Support Package</span>.</li>
+<li>The <span class="ui">Board Support Package</span> page lists <span class="ui">Supported Libraries</span>: <code>libmetal</code> must be ticked
+    (<code>xiltimer</code> is ticked too). If <code>libmetal</code> is unticked, tick it and rebuild the platform.
+    <span class="why">The RFDC driver uses libmetal for register access and timing. Without it the build fails with undefined <code>metal_*</code> symbols.</span></li>
+<li>In the tree, click <span class="ui">drivers</span> (under <span class="ui">standalone</span>) and type <code>usp_rf</code> into the search box above the table.
+    The single row must show IP instance <code>usp_rf_data_converter_0</code> with driver <code>rfdc</code>.</li>
+</ol>
+<figure class="shot" id="shot-S17"><img alt="Board Support Package settings with rfdc driver and libmetal enabled." src="img/T01-vitis-bsp-libmetal.png"/><figcaption><b>Screenshot S17.</b> Board Support Package settings with rfdc driver and libmetal enabled.</figcaption></figure>
+<h3 id="s12-3">12.3 Create the application and add the vendor clock driver</h3>
+<ol class="steps">
+<li><span class="ui">File</span> → <span class="ui">New Component</span> → <span class="ui">Application</span>. Name <code>t01_first_tone_app</code>,
+    select platform <code>t01_platform</code>, domain <code>standalone_psu_cortexa53_0</code>. <span class="ui">Finish</span>.</li>
+<li>Copy the attached <code>spi_ctrl.c</code> and <code>spi_ctrl.h</code> (Section 10.1) into the
+    application's <code>src/</code> folder (right-click <code>src</code> → <span class="ui">Import</span> → <span class="ui">Files</span>, or copy with your file manager).
+    <span class="why">These hold the proven LMK04828 register table. Do not edit the table: it is tuned for the 400 MHz tile references this design expects.</span></li>
+<li>Make the edits in <a href="#tab-vendor">Table 9</a> to the two copied files. The vendor wrote them for Vitis 2020.2; four edits adapt
+    them to the 2024.2 driver names, three fix real bugs, and one adds a missing include. When you are done, compare your two files with the attached
+    <code>spi_ctrl_2024.2.diff</code>: every line it marks with <code>-</code> or <code>+</code> should match what you changed.</li>
+<li>Add a new source file <code>main.c</code> to <code>src/</code>. Its contents are specified next.</li>
+</ol>
+<h3 id="s12-4">12.4 Application specification</h3>
+<p>The program follows <a href="#fig-F14">Figure 18</a>. <a href="#tab-app">Table 7</a> lists each step, the driver call that performs it, and what to check.
+Note two Vitis 2024.2 specifics: the drivers are generated in the new <i>system-device-tree</i> flow, so
+<code>XRFdc_LookupConfig()</code> and the SPI/GPIO <code>LookupConfig()</code> functions take the peripheral's <b>base
+address</b> (for the RFDC, <code>XPAR_XRFDC_0_BASEADDR</code> = <code>0x80000000</code>) rather than the older device-ID number. If you copy
+older examples that use <code>XPAR_…_DEVICE_ID</code>, change them.</p>
+<table class="cfg" id="tab-app">
+<caption><b>Table 7.</b> Application start-up sequence.</caption>
+<tr><th>#</th><th>Action</th><th>Driver call(s)</th><th>Check / output</th></tr>
+<tr><td>1</td><td>Banner</td><td><code>xil_printf()</code></td><td>Banner appears on UART. No <code>init_platform()</code> is needed: the BSP's boot code has already enabled the caches and the UART</td></tr>
+<tr><td>2</td><td>Init GPIO and SPI used by <code>spi_ctrl.c</code></td><td><code>platform_init()</code> from <code>spi_ctrl.c</code> (gpio_init + spi_init)</td><td>Returns 0</td></tr>
+<tr><td>3</td><td>Init RFDC driver</td><td><code>XRFdc_LookupConfig()</code>, <code>XRFdc_CfgInitialize()</code></td><td>Returns <code>XRFDC_SUCCESS</code></td></tr>
+<tr><td>4</td><td>Shut DAC tile 2 down</td><td><code>XRFdc_Shutdown(&amp;rf, XRFDC_DAC_TILE, 2)</code></td><td>—</td></tr>
+<tr><td>5</td><td>LMK control lines</td><td><code>gpio_set_value()</code>: REF_SEL0 = 0, REF_SEL1 = 1, RESET = 0, SYNC = 0</td><td>REF_SEL 0/1 selects the on-board TCXO path</td></tr>
+<tr><td>6</td><td>Program LMK04828</td><td><code>lmk04828_init(&amp;lmk04828_spi)</code></td><td>136 SPI writes</td></tr>
+<tr><td>6b</td><td>Turn on LMK read-back and lock reporting</td><td><code>spi_write24(&amp;lmk04828_spi, 0x016E3B)</code>, then <code>spi_write24(&amp;lmk04828_spi, 0x015F1B)</code>; <code>spi_read24()</code> of 0x003, 0x00C and 0x00D</td><td>Print the device type (must be <b>6</b>) and vendor ID (0x00C, 0x00D = <b>0x51, 0x04</b>). See the box below</td></tr>
+<tr><td>7</td><td>Wait for LMK lock, with a time-out of ~5 s</td><td><code>spi_read24()</code> of 0x182 and 0x183, bit 1</td><td>Print both lock bits and the time taken (about 3 s). If either is 0 after the time-out, <b>stop</b></td></tr>
+<tr><td>8</td><td>Start DAC tile 2</td><td><code>XRFdc_StartUp(&amp;rf, XRFDC_DAC_TILE, 2)</code></td><td>Returns success</td></tr>
+<tr><td>9</td><td>Verify the tile</td><td><code>XRFdc_GetIPStatus()</code> → <code>DACTileStatus[2].TileState</code>; <code>XRFdc_GetPLLLockStatus()</code></td><td>State = 15, PLL = locked (value 2)</td></tr>
+<tr><td>10</td><td>Set NCO to 500 MHz</td><td><code>XRFdc_GetMixerSettings()</code>, change <code>.Freq</code> (MHz) and <code>.EventSource = XRFDC_EVNT_SRC_TILE</code>, <code>XRFdc_SetMixerSettings()</code>, <code>XRFdc_UpdateEvent(…, XRFDC_EVENT_MIXER)</code></td><td>Print the read-back frequency</td></tr>
+<tr><td>11</td><td>Menu loop</td><td>see <a href="#tab-menu">Table 8</a></td><td>—</td></tr>
+</table>
+<div class="box note"><b>Why step 6b is needed: how the LMK04828 answers a read</b>
+The vendor table puts the LMK04828 in <i>4-wire SPI</i> mode (register 0x000 = 0x10). In that mode the chip does not answer on its
+SDIO data pin; it sends read data out of one of its <i>status pins</i>, and only if that pin is set to "SPI read-back". On this board
+the FPGA's MISO pin (K14) is wired to the pin <b>Status_LD2</b>. The vendor table sets Status_LD2 to show "PLL2 locked" (0x16E = 0x13),
+so without step 6b every read returns the lock level, <b>0xFF</b> when PLL2 is locked, and the device type reads 255.
+Writing <b>0x16E = 0x3B</b> switches Status_LD2 to "SPI read-back, push-pull" (this is the vendor's own commented-out line).
+<br/>One more detail, found on the bench: the lock bits in 0x182/0x183 only update while that PLL's lock detector also drives a status pin.
+Once Status_LD2 carries read-back, nothing shows PLL2's lock any more, and 0x183 bit 1 stays 0 even though PLL2 is locked.
+Writing <b>0x15F = 0x1B</b> sets the other status pin, Status_LD1, to "PLL1 <i>and</i> PLL2 locked" (it was "PLL1 locked", 0x0B).
+Status_LD1 only drives a test net (STATUS0), so this is harmless. After both writes the device type reads 6 and both lock bits work.
+<br/>Expect PLL1 to need about 3 s: it starts in <i>holdover</i> (register 0x188 bit 4 = 1) for roughly 2 s, then locks. The vendor
+code waits 2 s and then polls with no time-out, which is why its own loop works.</div>
+<table class="cfg" id="tab-menu">
+<caption><b>Table 8.</b> UART menu commands.</caption>
+<tr><th>Key</th><th>Function</th><th>Driver call</th></tr>
+<tr><td><kbd>f</kbd></td><td>Prompt for a frequency in MHz, accept −4000 … +4000, apply it. Beyond ±2000 MHz (±f<sub>s</sub>/2) the driver folds the value back into the first zone: that is Experiment 3's aliasing</td><td>mixer get/set + update event, as step 10</td></tr>
+<tr><td><kbd>i</kbd></td><td>Cycle inverse sinc: off → first-Nyquist → off</td><td><code>XRFdc_SetInvSincFIR(&amp;rf, 2, 0, mode)</code>, mode 0 or 1</td></tr>
+<tr><td><kbd>v</kbd></td><td>Prompt for output current in µA (2250 … 40500) and apply</td><td><code>XRFdc_SetDACVOP(&amp;rf, 2, 0, uA)</code></td></tr>
+<tr><td><kbd>s</kbd></td><td>Status: tile state, PLL lock, sample rate, NCO, inverse sinc, output current</td><td><code>XRFdc_GetIPStatus</code>, <code>XRFdc_GetBlockStatus</code>, <code>XRFdc_GetMixerSettings</code>, <code>XRFdc_GetInvSincFIR</code>, <code>XRFdc_GetOutputCurr</code></td></tr>
+</table>
+<div class="box note"><b>Writing main.c</b>
+Implement <a href="#tab-app">Table 7</a> and <a href="#tab-menu">Table 8</a> (≈ 300 lines of C).
+Include <code>xrfdc.h</code>, <code>xparameters.h</code>, <code>xil_printf.h</code>, <code>sleep.h</code>, <code>stdlib.h</code> and <code>spi_ctrl.h</code>.
+Declare the three vendor functions the header leaves out: <code>lmk04828_init()</code>, <code>spi_read24()</code> and <code>gpio_set_value()</code>
+(<code>spi_write24()</code>, used in step 6b, is already in <code>spi_ctrl.h</code>).
+Use <code>usleep()</code>, never <code>sleep(0.5)</code>: <code>sleep()</code> takes whole seconds. Read characters with <code>inbyte()</code>.
+The complete <code>main.c</code> that we ran on the board is attached to this project (<b>Code</b> section at the end of the page): write your own from the two tables, then compare,
+or use ours directly if you only want to see the tone.</div>
+<table class="cfg wrapfirst" id="tab-vendor">
+<caption><b>Table 9.</b> Edits to the vendor files <code>spi_ctrl.c</code> / <code>spi_ctrl.h</code> for Vitis 2024.2.</caption>
+<tr><th style="width:36%">Where</th><th style="width:34%">Change</th><th>Why</th></tr>
+<tr><td>Top of <code>spi_ctrl.c</code></td><td>add <code>#include &lt;stdio.h&gt;</code></td><td>The file calls <code>printf</code> without declaring it</td></tr>
+<tr><td><code>lmk04828_spi</code> initialiser</td><td><code>XPAR_PSU_SPI_1_BASEADDR</code> → <code>XPAR_XSPIPS_1_BASEADDR</code>; <code>XPAR_PSU_SPI_1_DEVICE_ID</code> → <code>1</code></td><td>2024.2 names; the 1 still selects SPI1 inside <code>spi_write_and_read()</code></td></tr>
+<tr><td><code>spi_write24()</code></td><td><code>uint8_t buf[2]</code> → <code>buf[3]</code></td><td><b>Bug:</b> three bytes are written into a two-byte buffer</td></tr>
+<tr><td><code>ad9520_spi_readm()</code></td><td><code>uint8_t buf[3]</code> → <code>buf[4] = {0}</code></td><td><b>Bug:</b> the function reads <code>buf[3]</code></td></tr>
+<tr><td><code>lmk04828_init()</code></td><td><code>sleep(0.3)</code> → <code>usleep(300000)</code>; <code>sleep(0.01)</code> → <code>usleep(10000)</code></td><td><b>Bug:</b> <code>sleep()</code> takes whole seconds, so both delays were 0</td></tr>
+<tr><td><code>spi_init()</code> (and its prototype in <code>spi_ctrl.h</code>)</td><td>parameter <code>uint16_t device_id</code> → <code>uint32_t base_address</code>, pass it to <code>XSpiPs_LookupConfig()</code>; delete the <code>#ifdef _XPARAMETERS_PS_H_</code> / <code>#endif</code> pair</td><td><code>LookupConfig</code> takes a base address in 2024.2. The <code>#ifdef</code> can silently turn the function into a no-op</td></tr>
+<tr><td><code>GPIO_DEVICE_ID</code>, <code>gpio_init()</code></td><td>use <code>XPAR_XGPIOPS_0_BASEADDR</code>; parameter <code>uint32_t base_address</code> passed to <code>XGpioPs_LookupConfig()</code></td><td>Same base-address change</td></tr>
+<tr><td><code>platform_init()</code></td><td>pass <code>XPAR_XSPIPS_0_BASEADDR</code> / <code>XPAR_XSPIPS_1_BASEADDR</code> to <code>spi_init()</code></td><td>Same base-address change</td></tr>
+</table>
+<h3 id="s12-5">12.5 Build</h3>
+<ol class="steps">
+<li>Select <code>t01_first_tone_app</code> in the <span class="ui">Flow</span> panel → <span class="ui">Build</span>. The console must end with the size summary of
+    <code>t01_first_tone_app.elf</code> and no errors.</li>
+</ol>
+<figure class="shot" id="shot-S18"><img alt="Vitis console showing a clean application build." src="img/T01-vitis-build-ok.png"/><figcaption><b>Screenshot S18.</b> Vitis console showing a clean application build.</figcaption></figure>
+
+<h2 class="part">Part C — Run and measure</h2>
+<h2 id="s13">13. Bench setup</h2>
+<figure class="wide" id="fig-F15"><img alt="" src="img/F15-bench-setup.png"/>
+<figcaption><b>Figure 20.</b> Bench connections for Tutorial 01. </figcaption></figure>
+<div class="box warn"><b>Ignore the boot table printed on the carrier</b>
+The silkscreen table beside the DAC connectors lists PS JTAG as <b>OFF-OFF-OFF-OFF</b>. On the board that is inverted: each switch,
+when ON, connects its PS_MODE pin to ground through a 500 Ω resistor, so ON means 0. JTAG (MODE = 0000) is <b>all four ON</b>. We checked this on our board.</div>
+<ol class="steps">
+<li>With power <b>off</b>, set boot switch <b>SW5</b> to JTAG: all four positions <b>ON</b> (MODE = 0000).
+    <span class="why">In JTAG mode the RFSoC waits for Vitis to load the bitstream and program. Nothing runs from flash.</span></li>
+<li>Connect <b>SMP XS5 ("DACOUT_02")</b> → SMP-SMA cable → spectrum analyser RF input. If you use a 10 dB attenuator, it goes just before the analyser.</li>
+<li>Connect USB-C to <b>J10</b>. Connect 12 V to J27 and switch <b>SW6</b> on. The green LED <b>DS6</b> on the core board lights.
+    Some red status LEDs (DS1–DS4) may be lit before the device is configured; note which, and check they go out once the bitstream loads.</li>
+<li>On the PC, find the serial ports: the FT4232HL presents several. On Linux run <code>ls /dev/ttyUSB*</code>: the FT4232HL shows up as four ports
+    (<code>ttyUSB0</code> … <code>ttyUSB3</code>), and on our board the RFSoC's PS UART was the <b>second</b>, <code>/dev/ttyUSB1</code>.
+    If you have other USB-serial adapters plugged in the numbers shift, so try each port of the set. Open it at <b>115200 8N1</b>, no flow control.</li>
+</ol>
+<figure class="shot" id="shot-S19"><img alt="The bench. Top: the board, the SMP-SMA cable from DACOUT_02 and the analyser. Bottom: the board from above, showing the 12 V input, the USB-C cable in J10 (RFSoC JTAG + UART) and the cable on DACOUT_02 (XS5)." src="img/T01-photo-bench.png"/><figcaption><b>Screenshot S19.</b> The bench. Top: the board, the SMP-SMA cable from DACOUT_02 and the analyser. Bottom: the board from above, showing the 12 V input, the USB-C cable in J10 (RFSoC JTAG + UART) and the cable on DACOUT_02 (XS5).</figcaption></figure>
+<p>Set up the spectrum analyser before running anything:</p>
+<table class="cfg">
+<tr><th>Setting</th><th>Value</th><th>Reason</th></tr>
+<tr><td>Centre frequency</td><td>500 MHz</td><td>The power-on NCO frequency</td></tr>
+<tr><td>Span</td><td>100 MHz</td><td>Shows the tone and nearby spurs</td></tr>
+<tr><td>RBW</td><td>100 kHz (auto is fine)</td><td>Low enough to see a clean line</td></tr>
+<tr><td>Reference level</td><td>0 dBm</td><td>Safely above the expected level</td></tr>
+<tr><td>Input attenuation</td><td>auto / ≥ 10 dB</td><td>Protects the mixer</td></tr>
+<tr><td>Reference level offset</td><td>0 dB, or +10 dB with the attenuator</td><td>With the attenuator fitted, the offset makes readings refer to the board's output</td></tr>
+</table>
+<h2 id="s14">14. First light</h2>
+<ol class="steps">
+<li>In Vitis select <code>t01_first_tone_app</code> → <span class="ui">Run</span>. Vitis programs the bitstream over JTAG, runs the PS
+    initialisation, downloads the ELF and starts it.
+    <span class="why">The default launch configuration performs all three steps. If you see "no targets", check the J10 cable and that the board is powered.</span></li>
+<li>Watch the terminal. This is the real output from the reference build on our board (your wording depends on your code; the two
+    <code>rf:2,…</code> lines are printed by the vendor's <code>lmk04828_init()</code>). The output pauses for about 3 s at the
+    lock line while PLL1 settles.</li>
+</ol>
+<pre class="term">=== RF47-115 - Tutorial 01 - First tone ===
+LMK04828: programming registers ...
+rf:2,total register number=136
+rf:2,lmk04828_reg[6]=ff
+LMK04828: device type = 6 (expect 6), vendor ID = 0x5104 (expect 0x5104)
+LMK04828: PLL1 lock = 1   PLL2 lock = 1   (after 3250 ms)
+DAC tile 2: StartUp OK, state = 15, PLL locked
+NCO: requested 500.000 MHz, read back 500.000 MHz
+
+[f] frequency  [i] inverse sinc  [v] output current  [s] status
+&gt;</pre>
+<ol class="steps" start="3">
+<li>Press <kbd>s</kbd>. The status report must look like this:</li>
+</ol>
+<pre class="term">LMK04828      : PLL1 lock = 1, PLL2 lock = 1
+DAC tile 2    : state = 15 (15 = running), tile PLL locked
+Sample rate   : 4000.000 MHz
+NCO           : 500.000 MHz
+Inverse sinc  : off
+Output current: 19993 uA</pre>
+<p>The output current reads 19993 µA, not 20000: the DAC sets it in steps, and the driver reports the nearest step it really applied.</p>
+<figure class="shot" id="shot-S20"><img alt="The serial terminal on our bench: the start-up messages (LMK04828 identified and locked after 3.2 s, DAC tile 2 at state 15, NCO at 500 MHz), then the status report after pressing s ." src="img/T01-terminal-first-light.png"/><figcaption><b>Screenshot S20.</b> The serial terminal on our bench: the start-up messages (LMK04828 identified and locked after 3.2 s, DAC tile 2 at state 15, NCO at 500 MHz), then the status report after pressing <kbd>s</kbd>.</figcaption></figure>
+<ol class="steps" start="4">
+<li>Look at the analyser. A single clean line should sit at <b>500.000 MHz</b>. Use a marker (peak search) and record frequency and level in <a href="#tab-first">Table 10</a>.</li>
+</ol>
+<figure class="shot" id="shot-S21"><img alt="The 500 MHz tone on our bench, captured from the analyser over LAN. Centre 500 MHz, span 100 MHz, RBW 100 kHz. Marker M1 reads 500.0000 MHz and −18.24 dBm at the analyser input. Nothing else rises out of the noise floor in this span." src="img/T01-sa-500mhz.png"/><figcaption><b>Screenshot S21.</b> The 500 MHz tone on our bench, captured from the analyser over LAN. Centre 500 MHz, span 100 MHz, RBW 100 kHz. Marker M1 reads 500.0000 MHz and −18.24 dBm at the analyser input. Nothing else rises out of the noise floor in this span.</figcaption></figure>
+<div class="box note"><b>What level to expect</b>
+The level depends on the output current setting, the balun and cable losses, and a possible −3 dB scaling inside the fine mixer
+(the driver's <i>FineMixerScale</i>, which the IP may set automatically to avoid overflow). As a rough guide, expect somewhere between
+about −8 and −18 dBm at the board connector (if you measure through an attenuator without a reference offset, add its 10 dB back). Treat your first reading as the reference
+for all later experiments, rather than comparing with an absolute number. On our bench the tone read
+<b>−18.2 dBm at the analyser input</b>, with no attenuator, through the SMP-SMA cable and a second SMA cable, with no correction for their loss.</div>
+<figure class="wide" id="fig-P08"><img alt="" src="img/P08-expected-spectrum.png"/>
+<figcaption><b>Figure 21.</b> What an ideal 14-bit DAC would produce over 0–6 GHz with this configuration: the wanted 500 MHz tone, the first
+images at 3.5 and 4.5 GHz, and tiny quantisation spurs. Your analyser will also show the real DAC's own spurs.
+</figcaption></figure>
+<table id="tab-first">
+<caption><b>Table 10.</b> First-light measurements: our board, and space for your values.</caption>
+<tr><th>Measurement</th><th>Expected</th><th>Our board</th><th>Your result</th></tr>
+<tr><td>Tone frequency</td><td>500.000 MHz (± a few kHz: TCXO accuracy)</td><td>499.999962 MHz with the marker counter (−38 Hz, −0.08 ppm)</td><td class="fill"></td></tr>
+<tr><td>Tone level</td><td>≈ −8 … −18 dBm at the connector</td><td>−18.2 dBm at the analyser input (no attenuator, cable loss not corrected)</td><td class="fill"></td></tr>
+<tr><td>Largest spur within ±50 MHz</td><td>&gt; 60 dB below the tone</td><td>−85.2 dBm at 499.06 MHz: 67 dB below (see the note below)</td><td class="fill"></td></tr>
+<tr><td>Image at 3.5 GHz (wide span 0–6 GHz)</td><td>≈ 17 dB below the tone, plus extra balun loss</td><td>−38.9 dBm: 20.7 dB below. The 4.5 GHz image: −43.0 dBm</td><td class="fill"></td></tr>
+</table>
+<div class="box note"><b>The small sidebands 0.94 MHz either side of the tone</b>
+To find the largest spur we narrowed the RBW to 10 kHz, set the detector to positive peak and averaged 10 sweeps. That lowers the
+noise floor to about −99 dBm, and a pair of small lines appears at ±0.935 MHz from the carrier, with a weaker pair at ±1.87 MHz.
+At 500 MHz they are 67 dB below the tone. At 1.9 GHz they are 55 dB below. The 11.7 dB difference matches
+20·log<sub>10</sub>(1900/500) = 11.6 dB, which is the signature of <i>phase</i> modulation on the sample clock: a small, fixed timing wobble
+produces sidebands that grow in proportion to the output frequency. A ripple near 935 kHz, such as a switching regulator on
+the clock path, would do exactly this. They come from the board's clocking, not from your data path: this design sends only a constant.
+They are far below anything that matters for this tutorial, but remember them when a later measurement shows lines at ±0.94 MHz.</div>
+<figure class="shot" id="shot-S22"><img alt="The 1.9 GHz tone at 5 MHz span, RBW 10 kHz, positive-peak detector, 10 averages. M1 is the tone at −22.92 dBm. M2 is the sideband at +0.935 MHz, −79.59 dBm (56.7 dB below). A second pair sits at ±1.87 MHz." src="img/T01-sa-sidebands-1900.png"/><figcaption><b>Screenshot S22.</b> The 1.9 GHz tone at 5 MHz span, RBW 10 kHz, positive-peak detector, 10 averages. M1 is the tone at −22.92 dBm. M2 is the sideband at +0.935 MHz, −79.59 dBm (56.7 dB below). A second pair sits at ±1.87 MHz.</figcaption></figure>
+<h2 id="s15">15. Experiments</h2>
+<h3 id="s15-1">Experiment 1: tune the carrier</h3>
+<p>Press <kbd>f</kbd> and enter <code>1000</code>. The line jumps to 1 GHz with no rebuild. You have just changed the 48-bit
+frequency word in the NCO over AXI4-Lite. Try <code>123.456789</code> and zoom the analyser to a 10 kHz span. The tone lands
+exactly where you asked, within the reference accuracy.</p>
+<figure class="shot" id="shot-S23"><img alt="After f → 1000 : one line at 1.000000 GHz, −19.45 dBm. Centre 1 GHz, span 200 MHz, RBW 100 kHz." src="img/T01-sa-1000mhz.png"/><figcaption><b>Screenshot S23.</b> After <kbd>f</kbd> → <code>1000</code>: one line at 1.000000 GHz, −19.45 dBm. Centre 1 GHz, span 200 MHz, RBW 100 kHz.</figcaption></figure>
+<figure class="shot" id="shot-S24"><img alt="After f → 123.456789 , zoomed to a 10 kHz span with RBW 100 Hz and the marker frequency counter on. The counter reads 123.456779 MHz, 10 Hz low." src="img/T01-sa-123mhz.png"/><figcaption><b>Screenshot S24.</b> After <kbd>f</kbd> → <code>123.456789</code>, zoomed to a 10 kHz span with RBW 100 Hz and the marker frequency counter on. The counter reads 123.456779 MHz, 10 Hz low.</figcaption></figure>
+<p>On our bench the counter read 499.999962 MHz for the 500 MHz tone and 123.456779 MHz for the 123.456789 MHz one. Both are
+low by the same <b>0.08 ppm</b> (38 Hz and 10 Hz). An error that scales with frequency like this comes from the references, not from
+the NCO: the board's clock and the analyser's own reference differ by 0.08 ppm. The NCO itself has a resolution of
+4 GHz / 2<sup>48</sup> ≈ 14 µHz, far finer than anything an analyser can show.</p>
+<h3 id="s15-2">Experiment 2: measure the sinc droop, then remove it</h3>
+<p>For each frequency in the table, set the NCO, centre the analyser on it, and record the level. Then press <kbd>i</kbd> to enable
+inverse sinc and repeat. Normalise each column to its 100 MHz reading.</p>
+<table>
+<caption><b>Table 11.</b> Sinc droop on our board (levels in dBm at the analyser input). Copy the table and fill in your own values alongside.</caption>
+<tr><th>NCO (MHz)</th><th>Theory (dB)</th><th>Inv. sinc OFF (dBm)</th><th>OFF, normalised (dB)</th><th>Inv. sinc ON (dBm)</th><th>ON, normalised (dB)</th><th>ON − OFF (dB)</th></tr>
+<tr><td>100</td><td>−0.01</td><td>−17.11</td><td>0</td><td>−17.09</td><td>0</td><td>+0.01</td></tr>
+<tr><td>500</td><td>−0.22</td><td>−18.25</td><td>−1.14</td><td>−18.05</td><td>−0.95</td><td>+0.20</td></tr>
+<tr><td>1000</td><td>−0.91</td><td>−19.47</td><td>−2.36</td><td>−18.53</td><td>−1.44</td><td>+0.94</td></tr>
+<tr><td>1500</td><td>−2.11</td><td>−21.15</td><td>−4.04</td><td>−19.05</td><td>−1.96</td><td>+2.09</td></tr>
+<tr><td>1900</td><td>−3.50</td><td>−22.90</td><td>−5.79</td><td>−19.67</td><td>−2.58</td><td>+3.23</td></tr>
+</table>
+<p><b>Interpret it.</b> Your "OFF" column will fall faster than the theory column, because the balun, connectors and cable also
+lose more at higher frequency. The <i>difference</i> between OFF and ON at each frequency should, however, closely match the theory column.
+That difference isolates the DAC's own sinc response from everything else.</p>
+<p><b>What we measured.</b> The ON − OFF column matches the theory column to within 0.05 dB up to 1.5 GHz:
++0.20, +0.94 and +2.09 dB against 0.22, 0.91 and 2.11. At 1.9 GHz the filter gives back 3.23 dB of the 3.50 dB lost. So close to the
+Nyquist frequency (2 GHz) the correction runs out slightly. The "ON, normalised" column still falls by 2.6 dB at 1.9 GHz.
+That remaining slope is the analog path, the balun, connectors and cables, which no digital filter on the chip knows about.</p>
+<figure class="shot" id="shot-S25"><img alt="The 1.9 GHz tone with inverse sinc ON (trace 1, blue, M1: −19.67 dBm) and OFF (trace 2, black, frozen with View , M2: −22.90 dBm). Span 10 MHz, RBW 100 kHz. The 3.2 dB step is the inverse-sinc correction. The small bumps 0.94 MHz either side are the clock sidebands described in §14." src="img/T01-sa-droop-1900.png"/><figcaption><b>Screenshot S25.</b> The 1.9 GHz tone with inverse sinc ON (trace 1, blue, M1: −19.67 dBm) and OFF (trace 2, black, frozen with <i>View</i>, M2: −22.90 dBm). Span 10 MHz, RBW 100 kHz. The 3.2 dB step is the inverse-sinc correction. The small bumps 0.94 MHz either side are the clock sidebands described in §14.</figcaption></figure>
+<h3 id="s15-3">Experiment 3: images and NCO aliasing</h3>
+<ol>
+<li>Set the NCO to <code>1500</code>. Widen the analyser to 0–6 GHz. Find the wanted tone at 1.5 GHz and the image at
+    <i>f</i><sub>s</sub> − 1.5 = <b>2.5 GHz</b>. Compare their levels with <a href="#fig-P02">Figure 6</a>.</li>
+<li>Now set the NCO to <code>2500</code>, above the Nyquist frequency. Where is the strongest line? Explain using §5.4.
+    (Expected: it is still at 1.5 GHz, because a 2.5 GHz NCO at 4 GS/s is indistinguishable from −1.5 GHz.)</li>
+<li>Set <code>-500</code>. The output stays at 500 MHz. For a real output, +<i>f</i> and −<i>f</i> are the same frequency. The sign starts to matter in
+    Tutorial 2, when I and Q both carry information.</li>
+</ol>
+<figure class="shot" id="shot-S26"><img alt="0–6 GHz with the NCO at 1500 MHz, RBW 1 MHz. M1 is the wanted tone at 1.5 GHz (−21.1 dBm). M2 is the image at 2.5 GHz (−26.8 dBm). The smaller line near 5.5 GHz is the next image, at f s + 1.5 GHz." src="img/T01-sa-image-2500.png"/><figcaption><b>Screenshot S26.</b> 0–6 GHz with the NCO at 1500 MHz, RBW 1 MHz. M1 is the wanted tone at 1.5 GHz (−21.1 dBm). M2 is the image at 2.5 GHz (−26.8 dBm). The smaller line near 5.5 GHz is the next image, at <i>f</i><sub>s</sub> + 1.5 GHz.</figcaption></figure>
+<table>
+<caption><b>Table 12.</b> Experiment 3 on our board (levels at the analyser input).</caption>
+<tr><th>NCO setting</th><th>What we saw</th><th>Explanation</th></tr>
+<tr><td>1500 MHz</td><td>1.5 GHz at −21.1 dBm, image at 2.5 GHz at −26.9 dBm (5.7 dB lower)</td><td>The sinc envelope alone predicts 4.4 dB (−2.11 dB at 1.5 GHz, −6.55 dB at 2.5 GHz). The extra 1.3 dB is the balun and cables losing more at 2.5 GHz.</td></tr>
+<tr><td>2500 MHz</td><td>Strongest line at 1.5 GHz, −21.1 dBm</td><td>2.5 GHz at 4 GS/s aliases to −1.5 GHz, the same line as the 1500 MHz setting.</td></tr>
+<tr><td>−500 MHz</td><td>500 MHz at −18.2 dBm, the same level as +500</td><td>For a real output, +<i>f</i> and −<i>f</i> are the same frequency.</td></tr>
+</table>
+<h3 id="s15-4">Experiment 4: output current</h3>
+<p>Press <kbd>v</kbd> and step the output current: 10000, 20000, 32000 µA. Record the tone level. Each doubling of current should
+raise the level by about 6 dB. This is the analog equivalent of changing the digital value in §6.1, and it is the right
+way to change power without giving up digital headroom.</p>
+<table>
+<caption><b>Table 13.</b> Output current against tone level at 500 MHz: our board, and space for your values.</caption>
+<tr><th>Output current (µA)</th><th>Expected change vs 20000 µA</th><th>Our board (dBm)</th><th>Our change (dB)</th><th>Your level (dBm)</th></tr>
+<tr><td>10000</td><td>≈ −6 dB (20·log 0.5 = −6.02)</td><td>−24.20</td><td>−5.96</td><td class="fill"></td></tr>
+<tr><td>20000</td><td>0 dB (reference)</td><td>−18.24</td><td>0</td><td class="fill"></td></tr>
+<tr><td>32000</td><td>≈ +4 dB (20·log 1.6 = +4.08)</td><td>−14.24</td><td>+4.00</td><td class="fill"></td></tr>
+</table>
+<h2 id="s16">16. Troubleshooting</h2>
+<table>
+<tr><th style="width:52mm">Symptom</th><th>Likely cause and fix</th></tr>
+<tr><td>Validation error: an ADC tile is "enabled but not clocked", or ports <code>vin…</code> exist</td><td>An ADC converter is still enabled. Return to §11.5.1.</td></tr>
+<tr><td>Required AXI4-Stream clock shows 62.5 MHz</td><td>Samples per AXI4-Stream Cycle is still at its default 16. Set it to 2 (<a href="#tab-dacblock">Table 4</a>).</td></tr>
+<tr><td>Timing fails on <code>RFDAC2_CLK</code></td><td>Usually extra logic was added in the 500 MHz domain. This design is only constants, so re-check that nothing else is clocked by <code>clk_dac2</code>.</td></tr>
+<tr><td>Vitis: <code>undefined reference to metal_…</code></td><td>libmetal is not enabled in the BSP (§12.2).</td></tr>
+<tr><td>Vitis: <code>XPAR_…_DEVICE_ID undeclared</code></td><td>Old device-ID API. Use the base-address macro (§12.4).</td></tr>
+<tr><td>No UART output</td><td>Wrong <code>/dev/ttyUSB*</code> port. Try each one. Check 115200 8N1 and that SW5 is set to JTAG.</td></tr>
+<tr><td>Vitis platform fails: <code>Unable to generate Doxyfile template</code></td><td>System doxygen clashes with Vitis's libraries. Use the wrapper in §12.1.</td></tr>
+<tr><td>Run stops before your program: <code>Mask poll failed at ADDRESS: 0XFD4023E4</code></td><td>USB 3.0 is still enabled in the PS. Re-run <code>rf47_ps_preset.tcl</code> (its last block turns USB 3.0 off), regenerate the bitstream and export the XSA again.</td></tr>
+<tr><td>LMK device type reads 0 and both lock bits stay 0</td><td>The read-back line never moves. Most likely MISO is on <code>emio_spi1_s_i</code> instead of <code>emio_spi1_m_i</code> (§11.8.2). Otherwise check the pins (<a href="#tab-pins">Table 6</a>), the SS tie-off (§11.8.4), and probe F14 (SCLK) during programming.</td></tr>
+<tr><td>LMK device type reads 255 (0xFF)</td><td>Step 6b is missing: Status_LD2 still shows "PLL2 locked", so every read returns all ones. Write 0x16E = 0x3B after the table (<a href="#tab-app">Table 7</a>).</td></tr>
+<tr><td>Device type 6, but PLL2 lock stays 0</td><td>0x15F = 0x1B is missing from step 6b: PLL2's lock bit only updates while its lock detector drives a status pin.</td></tr>
+<tr><td>Device type 6, PLL2 lock 1, PLL1 lock 0</td><td>The time-out is too short. PLL1 spends about 2 s in holdover before it locks; allow at least 5 s.</td></tr>
+<tr><td>Tile state stops below 15</td><td>The tile is not seeing its 400 MHz reference. Make sure the LMK locked <i>before</i> StartUp, and that the IP has PLL on with a 400 MHz reference.</td></tr>
+<tr><td>Tile at state 15 but no tone</td><td>Cable on the wrong connector (must be DACOUT_02), TVALID not tied high, or I value 0. Check the constant values.</td></tr>
+<tr><td>Tone at the wrong frequency</td><td>Sample rate in the IP is not 4.0 GS/s, or NCO entered in GHz instead of MHz in software.</td></tr>
+</table>
+<h2 id="s17">17. Wrap-up</h2>
+<h3 id="s17-1">17.1 What you learned</h3>
+<ul class="check">
+<li>Why direct-RF sampling replaced analog mixers, and how an RFSoC splits work between PS, PL and RFDC</li>
+<li>Nyquist zones, images, the zero-order-hold sinc envelope and inverse-sinc correction</li>
+<li>Interpolation, complex baseband, the I/Q → Real mixer and the 48-bit NCO</li>
+<li>Two's-complement samples, dBFS and back-off</li>
+<li>Why converter clocks must be clean, and the LMK → tile PLL → fabric-clock chain</li>
+<li>AXI4-Lite, AXI4-Stream, resets, MIO versus EMIO</li>
+<li>The bring-up order: shut down → program clock → lock → start up → configure</li>
+</ul>
+<h3 id="s17-2">17.2 Check your understanding</h3>
+<ol class="quiz">
+<li>You set the NCO to 3.2 GHz with <i>f</i><sub>s</sub> = 4 GS/s. At what frequency is the strongest output, and why?</li>
+<li>With interpolation ×4 and the IP's Samples per AXI4-Stream Cycle set to 4 (two complex samples per clock), what fabric clock does DAC tile 230 require?</li>
+<li>What 32-bit constant produces a tone at −12 dBFS with Q = 0?</li>
+<li>Why does the data-domain reset block need its own clock, and when does that clock start?</li>
+<li>Why is it safe to leave <code>s20_axis_tready</code> unconnected here, but not in a design that streams real data?</li>
+<li>The analyser shows the tone 400 Hz away from the requested frequency. Is the NCO wrong?</li>
+</ol>
+<details class="answers"><summary>Show answers</summary> 1: 0.8 GHz. 3.2 GHz aliases to −0.8 GHz, and a real output at ±0.8 GHz is the same line.
+2: 4000/4 = 1000 MS/s ÷ 2 = 500 MHz. 3: I = 0x2000 → <code>0x00002000</code>. 4: Its reset must be released synchronously to
+<code>clk_dac2</code>, which only exists after the LMK and tile PLL lock. 5: A constant cannot be "stalled"; a real data source must pause when the
+DAC is not ready or it will drop samples. 6: No. The NCO is exact to µHz; the offset is the accuracy of the 10 MHz TCXO reference
+(400 Hz at 500 MHz is 0.8 ppm).</details>
+<h3 id="s17-3">17.3 Glossary</h3>
+<table>
+<tr><th style="width:38mm">Term</th><th>Meaning</th></tr>
+<tr><td>RFSoC</td><td>A device with multi-GS/s ADCs/DACs, FPGA fabric and Arm processors on one die</td></tr>
+<tr><td>RFDC</td><td>RF Data Converter: the hard converter subsystem and its Vivado IP</td></tr>
+<tr><td>Tile / block</td><td>A group of converters sharing a PLL / one converter within it</td></tr>
+<tr><td>Nyquist zone</td><td>A band <i>f</i><sub>s</sub>/2 wide; every zone holds a copy of the sampled spectrum</td></tr>
+<tr><td>Image</td><td>An unwanted copy of the output in another Nyquist zone</td></tr>
+<tr><td>Zero-order hold</td><td>Holding each DAC value for one sample period; causes sinc roll-off</td></tr>
+<tr><td>Interpolation</td><td>Raising the sample rate by zero-stuffing and low-pass filtering</td></tr>
+<tr><td>NCO</td><td>Numerically controlled oscillator; a phase accumulator driving sine/cosine</td></tr>
+<tr><td>I/Q</td><td>In-phase and quadrature parts of a complex baseband signal</td></tr>
+<tr><td>dBFS</td><td>Decibels relative to converter full scale</td></tr>
+<tr><td>Jitter</td><td>Random timing error of the sampling clock</td></tr>
+<tr><td>EMIO</td><td>A PS peripheral routed through the PL to ordinary FPGA pins</td></tr>
+<tr><td>XSA</td><td>Hardware hand-off archive from Vivado to Vitis</td></tr>
+</table>
+<h3 id="s17-4">17.4 References</h3>
+<ul>
+<li>AMD/Xilinx <b>PG269</b>: Zynq UltraScale+ RFSoC RF Data Converter LogiCORE IP Product Guide (IP settings, driver API, tile state machine).</li>
+<li>AMD/Xilinx <b>DS926</b>: Zynq UltraScale+ RFSoC Data Sheet: DC and AC Switching Characteristics (converter performance).</li>
+<li>AMD/Xilinx <b>UG1085</b>: Zynq UltraScale+ Device Technical Reference Manual (PS, MIO/EMIO, GPIO numbering).</li>
+<li>AMD/Xilinx <b>PG065</b> / <b>PG247</b>: Processor System Reset and SmartConnect product guides.</li>
+<li>Texas Instruments <b>LMK04828</b> data sheet (dual-loop PLL, register map: 0x182/0x183 lock status).</li>
+<li>Interwiser: <i>IW_RFSOC_KU115 Hardware Manual</i>, core-board and carrier-board schematics.</li>
+</ul>
+<h3 id="s17-5">17.5 Next: Tutorial 02</h3>
+<p>Today the DAC transmitted a tone, but nothing listened. In <b>Tutorial 02</b> we loop DACOUT_02 back into ADC tile 225 with a cable, meet
+the RF-ADC's decimation and down-conversion chain, and capture real I/Q samples with an Integrated Logic Analyzer. Along the way we
+replace the constant source with a proper complex waveform generator, and discover why the sign of the NCO frequency suddenly matters.</p>

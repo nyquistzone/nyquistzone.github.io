@@ -1,0 +1,16 @@
+<div class="series-card">
+  <div class="txt">
+    <div class="kicker">{{ series.parts|selectattr('slug')|list|length }} of {{ series.parts|length }} parts published</div>
+    <h3>{{ series.title }}</h3>
+    <p>{{ series.summary }}</p>
+    <div class="progress"><span style="width: {{ (100 * (series.parts|selectattr('slug')|list|length) / (series.parts|length))|round|int }}%"></span></div>
+    <ol class="parts">
+      {% for p in series.parts %}
+      <li class="{{ 'live' if p.slug else '' }}"><span class="n">{{ '%02d'|format(loop.index) }}</span>{% if p.slug %}<a href="{{ root }}tutorials/{{ p.slug }}/">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</li>
+      {% endfor %}
+    </ol>
+    {% set first = series.parts|selectattr('slug')|first %}
+    {% if first %}<a class="btn primary" href="{{ root }}tutorials/{{ first.slug }}/">Read Part 1</a>{% endif %}
+  </div>
+  <div class="img"><img src="{{ root }}{{ series.image }}" alt="{{ series.title }}"></div>
+</div>

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block head %}
+<script type="application/ld+json">{{ t.jsonld|safe }}</script>
+{% endblock %}
+{% block body %}
+<section class="t-hero">
+  <div class="container">
+    <div class="crumbs"><a href="{{ root }}">Tutorials</a>{% if t.series %} › <a href="{{ root }}series/rfsoc/">RFSoC series</a>{% endif %}</div>
+    <div class="inner">
+      <div>
+        <div class="kicker">{% if t.series %}RFSoC series · Part {{ t.series.part }} of {{ series.parts|length }}{% else %}{{ t.platform_names|join(' · ') }}{% endif %}</div>
+        <h1>{{ t.title }}</h1>
+        <p class="sub">{{ t.subtitle or t.summary }}</p>
+        <div class="actions">
+          {% if t.attachments or t.repos %}<a class="btn primary" href="#code">Get the files</a>{% endif %}
+          {% if t.pdf %}<a class="btn ghost" href="{{ t.pdf }}">Download PDF</a>{% endif %}
+          {% if t.hackster_url %}<a class="btn ghost" href="{{ t.hackster_url }}" rel="noopener">View on Hackster</a>{% endif %}
+        </div>
+      </div>
+      <img class="cover" src="{{ t.cover }}" alt="{{ t.title }}">
+    </div>
+    <div class="facts">
+      {% for k, v in t.facts %}<div><b>{{ k }}</b>{{ v }}</div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<div class="container t-layout">
+  <aside class="toc" aria-label="Contents">
+    <div class="ttl">Contents</div>
+    <ol>{% for h in toc %}<li class="l{{ h.level }}"><a href="#{{ h.id }}">{{ h.text }}</a></li>{% endfor %}</ol>
+  </aside>
+  <article class="prose">
+    <details class="toc-mobile"><summary>Contents</summary>
+      <ol>{% for h in toc %}<li class="l{{ h.level }}"><a href="#{{ h.id }}">{{ h.text }}</a></li>{% endfor %}</ol>
+    </details>
+
+    {{ body|safe }}
+
+    {% if t.things %}
+    <h2 id="things">Things used in this project</h2>
+    {% for group in t.things %}
+    <h3 id="things-{{ loop.index }}">{{ group.name }}</h3>
+    <ul class="things">{% for item in group['items'] %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endfor %}
+    {% endif %}
+
+    {% if t.schematics %}
+    <h2 id="schematics">Schematics</h2>
+    {% for s in t.schematics %}
+    <figure><img src="{{ s.file }}" alt="{{ s.title }}" loading="lazy"><figcaption><b>{{ s.title }}</b></figcaption></figure>
+    {% endfor %}
+    {% endif %}
+
+    {% if t.attachments or t.repos %}
+    <h2 id="code">Code and files</h2>
+    <p>Everything this tutorial asks you to download. Save the files in one folder without spaces in its path.</p>
+    <div class="downloads">
+      {% for a in t.attachments %}
+      <div class="row">
+        <div><div class="name">{{ a.file }}</div><div class="note">{{ a.note }}</div></div>
+        <a class="btn light" href="files/{{ a.file }}" download>Download</a>
+        {% if a.preview %}<details><summary>View {{ a.file }}</summary><pre><code>{{ a.preview }}</code></pre></details>{% endif %}
+      </div>
+      {% endfor %}
+      {% for r in t.repos or [] %}
+      <div class="row">
+        <div><div class="name">{{ r.title }}</div><div class="note">{{ r.url }}</div></div>
+        <a class="btn light" href="{{ r.url }}" rel="noopener">Open repository</a>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="author-box">
+      <div class="av">SA</div>
+      <div><b>{{ site.author }}</b><p>{{ site.author_blurb }} <a href="{{ root }}about/">More about me</a></p></div>
+    </div>
+
+    {% if t.series %}
+    <nav class="pager">
+      {% if prev %}<a href="{{ root }}tutorials/{{ prev.slug }}/"><small>Previous</small>{{ prev.title }}</a>{% else %}<span><small>Previous</small>This is the first part</span>{% endif %}
+      {% if next and next.slug %}<a class="next" href="{{ root }}tutorials/{{ next.slug }}/"><small>Next</small>{{ next.title }}</a>{% elif next %}<span class="next"><small>Next · coming soon</small>Part {{ t.series.part + 1 }}: {{ next.title }}</span>{% else %}<span class="next"><small>Next</small>Last part of the series</span>{% endif %}
+    </nav>
+    {% endif %}
+    {% if t.hackster_url %}<p class="origin">Also published on <a href="{{ t.hackster_url }}" rel="noopener">Hackster.io</a> · {{ t.date_human }}</p>{% endif %}
+  </article>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{
+  "name": "Saqib Awan · FPGA, RFSoC & SDR tutorials",
+  "author": "Saqib Awan",
+  "base_url": "https://saqib-rgb.github.io/",
+  "default_image": "assets/og-default.png",
+  "tagline": "Step-by-step guides for Zynq, Zynq UltraScale+ RFSoC and ADRV9009 designs, from first principles to measurements on the bench. Vivado, Vitis, PetaLinux, MATLAB and GNU Radio.",
+  "author_blurb": "Hardware engineer working with FPGAs, RFSoCs and software-defined radio. Every tutorial here comes from a design I built and ran on real hardware.",
+  "links": [
+    {
+      "name": "Hackster",
+      "url": "https://www.hackster.io/saqibsherawan"
+    },
+    {
+      "name": "Upwork",
+      "url": "https://www.upwork.com/freelancers/~012cff8056c684a7f5"
+    }
+  ],
+  "platforms": [
+    {
+      "id": "rfsoc",
+      "name": "Zynq UltraScale+ RFSoC"
+    },
+    {
+      "id": "adrv9009",
+      "name": "ADRV9009 + ZCU102"
+    },
+    {
+      "id": "zynq7000",
+      "name": "Zynq-7000"
+    },
+    {
+      "id": "matlab",
+      "name": "MATLAB / Simulink"
+    },
+    {
+      "id": "gnuradio",
+      "name": "GNU Radio"
+    },
+    {
+      "id": "petalinux",
+      "name": "PetaLinux"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "title": "Your First Tone from a 4 GS/s RF-DAC",
+  "subtitle": "Direct-RF sampling, the RF Data Converter, Nyquist zones, complex mixing and the\n      bring-up sequence, followed by a complete Vivado + Vitis build that makes the\n      board transmit a clean carrier you can tune from a serial terminal.",
+  "summary": "Learn how an RFSoC turns numbers into RF, then make a 4 GS/s RF-DAC transmit a carrier you tune from a bare-metal Arm app.",
+  "date": "2026-12-16",
+  "series": {
+    "id": "rfsoc",
+    "part": 1
+  },
+  "difficulty": "Intermediate",
+  "duration": "8 hours",
+  "platforms": [
+    "rfsoc"
+  ],
+  "cover": "img/cover.png",
+  "facts": [
+    [
+      "Board",
+      "Interwiser RF47-115 (XCZU47DR + XCKU115)"
+    ],
+    [
+      "Tools",
+      "Vivado / Vitis 2024.2"
+    ],
+    [
+      "Converters used",
+      "RF-DAC tile 230, block 0"
+    ],
+    [
+      "Processor role",
+      "Bare-metal A53: clock bring-up, tile control, UART menu"
+    ],
+    [
+      "Level",
+      "Beginner — no RFSoC experience assumed"
+    ],
+    [
+      "Time",
+      "≈ 4 h reading · ≈ 3 h building · ≈ 1 h measuring"
+    ]
+  ],
+  "pdf": "files/T01-first-tone.pdf",
+  "hackster_url": "https://www.hackster.io/saqibsherawan/rfsoc-part-1-your-first-tone-from-a-4-gs-s-dac-23a182",
+  "attachments": [
+    {
+      "file": "rf47_ps_preset.tcl",
+      "note": "PS configuration preset (vendor PS settings, USB 3.0 off), used in Section 11.4."
+    },
+    {
+      "file": "spi_ctrl.c",
+      "note": "Board vendor's LMK04828 driver, unmodified (Vitis 2020.2), edited by the reader in Section 12.3."
+    },
+    {
+      "file": "spi_ctrl.h",
+      "note": "Header of the vendor driver, unmodified."
+    },
+    {
+      "file": "spi_ctrl_2024.2.diff",
+      "note": "The eight Vitis 2024.2 edits of Table 'Edits to the vendor files', for readers to check their own."
+    },
+    {
+      "file": "main.c",
+      "note": "Finished bare-metal application, verified on the board."
+    }
+  ],
+  "things": [
+    {
+      "name": "Hardware",
+      "items": [
+        "Interwiser RF47-115 (IW_RFSOC_KU115) RFSoC board, with its 12 V supply × 1",
+        "USB-C cable (to J10: RFSoC JTAG + UART) × 1",
+        "SMP-to-SMA cable, 50 ohm, rated to 3 GHz or more × 1",
+        "10 dB SMA attenuator (optional) × 1",
+        "Spectrum analyser covering at least 3 GHz (6 GHz for Experiment 3) × 1"
+      ]
+    },
+    {
+      "name": "Software",
+      "items": [
+        "AMD Vivado Design Suite 2024.2",
+        "AMD Vitis Unified IDE 2024.2",
+        "Serial terminal (PuTTY, minicom, screen, or the Vitis serial monitor)",
+        "MATLAB (optional: regenerates the theory plots)",
+        "draw.io (optional: edits the diagrams)"
+      ]
+    }
+  ]
+}

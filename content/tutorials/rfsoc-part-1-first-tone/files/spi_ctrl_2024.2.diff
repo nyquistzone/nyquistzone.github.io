@@ -1,0 +1,117 @@
+--- a/spi_ctrl.h
++++ b/spi_ctrl.h
+@@ -41,7 +41,7 @@
+ int32_t lmk01010_init(spi_device *spi);
+ int32_t lmk01010_2594divinit(spi_device *spi);
+ int32_t lmk2594_init(spi_device *spi);
+-int32_t spi_init(uint16_t device_id, XSpiPs *spi_instance);
++int32_t spi_init(uint32_t base_address, XSpiPs *spi_instance);
+ int32_t platform_init(void);
+ 
+ 
+--- a/spi_ctrl.c
++++ b/spi_ctrl.c
+@@ -1,6 +1,7 @@
+ /******************************************************************************/
+ /***************************** Include Files **********************************/
+ /******************************************************************************/
++#include <stdio.h>
+ #include "spi_ctrl.h"
+ #include "xgpiops.h"
+ 
+@@ -11,8 +12,8 @@
+ 
+ 
+ spi_device lmk04828_spi = {
+-	XPAR_PSU_SPI_1_BASEADDR,	// base_address
+-	XPAR_PSU_SPI_1_DEVICE_ID,	// device_id
++	XPAR_XSPIPS_1_BASEADDR,		// base_address (2024.2 name)
++	1,							// device_id: 1 selects SPI1 in spi_write_and_read()
+ 	2, 							// chip_select
+ 	0, 							// cpha
+ 	0, 							// cpol
+@@ -257,7 +258,7 @@
+ }
+ 
+ int32_t spi_write24(spi_device *spi, uint32_t val) {
+-	uint8_t buf[2];
++	uint8_t buf[3];
+ 	int32_t ret;
+ 	uint32_t cmd = val;
+ 
+@@ -272,7 +273,7 @@
+ int32_t ad9520_spi_readm(spi_device *spi, uint32_t reg,
+ 		uint8_t *rbuf)
+ {
+-	uint8_t buf[3];
++	uint8_t buf[4] = {0};
+ 	int32_t ret;
+ 	uint16_t cmd;
+ 
+@@ -324,11 +325,11 @@
+ 
+ 
+ //	ret = spi_write24(spi, lmk04828_init_data[0]);
+-	sleep(0.3);
++	usleep(300000);
+ 	for (i = 0; i < ARRAY_SIZE(lmk04828_init_data); i++) {
+ 		ret = spi_write24(spi, lmk04828_init_data[i]);
+ //		mdelay(10);
+-		sleep(0.01);
++		usleep(10000);
+ 	}
+ 	printf("rf:%d,total register number=%d\n", spi->device_id+1, i);
+     val = spi_read24(spi, 6);
+@@ -351,23 +352,21 @@
+ }
+ 
+ 
+-int32_t spi_init(uint16_t device_id, XSpiPs *spi_instance)
++int32_t spi_init(uint32_t base_address, XSpiPs *spi_instance)
+ {
+-	#ifdef _XPARAMETERS_PS_H_
+-	spi_config = XSpiPs_LookupConfig(device_id);
++	spi_config = XSpiPs_LookupConfig(base_address);
+ 	if (spi_config == NULL)
+ 		return -1;
+ 
+ 	if (XSpiPs_CfgInitialize(spi_instance, spi_config, spi_config->BaseAddress) != 0)
+ 		return -1;
+-	#endif
+ 	return 0;
+ }
+ 
+ 
+ 
+ 
+-#define GPIO_DEVICE_ID  	XPAR_XGPIOPS_0_DEVICE_ID
++#define GPIO_BASEADDR  	XPAR_XGPIOPS_0_BASEADDR
+ 
+ 
+ 
+@@ -390,9 +389,9 @@
+ /***************************************************************************//**
+  * @brief gpio_init
+  *******************************************************************************/
+-int32_t gpio_init(uint16_t device_id)
++int32_t gpio_init(uint32_t base_address)
+ {
+-	gpio_config = XGpioPs_LookupConfig(device_id);
++	gpio_config = XGpioPs_LookupConfig(base_address);
+ 	XGpioPs_CfgInitialize(&gpio_instance, gpio_config, gpio_config->BaseAddr);
+ 
+ 	 XGpioPs_SetDirectionPin(&gpio_instance,LMK_REF_SELECT0, IO_OUTPUT);
+@@ -416,10 +415,10 @@
+ int32_t platform_init(void)
+ {
+ 
+-	gpio_init(GPIO_DEVICE_ID);
++	gpio_init(GPIO_BASEADDR);
+ //	gpio_platform_init();
+-	spi_init(XPAR_PSU_SPI_0_DEVICE_ID, &spi_instance_id0);
+-	spi_init(XPAR_PSU_SPI_1_DEVICE_ID, &spi_instance_id1);
++	spi_init(XPAR_XSPIPS_0_BASEADDR, &spi_instance_id0);
++	spi_init(XPAR_XSPIPS_1_BASEADDR, &spi_instance_id1);
+ 
+ 
+ 	return 0;

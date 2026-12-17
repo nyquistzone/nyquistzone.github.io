@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="t-hero">
+  <div class="container">
+    <div class="crumbs"><a href="{{ root }}">Tutorials</a> › RFSoC series</div>
+    <div class="kicker">Tutorial series · {{ series.parts|length }} parts</div>
+    <h1>{{ series.title }}</h1>
+    <p class="sub">{{ series.lead }}</p>
+  </div>
+</section>
+<div class="container">
+  <div class="prose" style="max-width: 900px; margin-top: 36px;">
+    {{ series.body|safe }}
+  </div>
+  <div style="margin-top: 24px;">{% include "series_card.html" %}</div>
+  {% if parts %}
+  <h2 class="sec" style="margin-top: 48px;">Published parts</h2>
+  <div class="grid" style="margin-top: 16px;">{% for t in parts %}{% include "card.html" %}{% endfor %}</div>
+  {% endif %}
+</div>
+{% endblock %}

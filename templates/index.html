@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero">
+  <div class="container">
+    <h1>Hands-on <span class="hl">FPGA, RFSoC &amp; SDR</span><br>tutorials, verified on real hardware</h1>
+    <p class="lead">{{ site.tagline }}</p>
+    <div class="actions">
+      <a class="btn primary" href="{{ root }}series/rfsoc/">Start the RFSoC series</a>
+      <a class="btn ghost" href="#tutorials">Browse all tutorials</a>
+    </div>
+    <div class="stats">
+      <div><b>{{ tutorials|length }}</b>tutorials</div>
+      <div><b>{{ platforms|length }}</b>hardware platforms</div>
+      <div><b>{{ series.parts|selectattr('slug')|list|length }} / {{ series.parts|length }}</b>RFSoC series parts</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2 class="sec">The RFSoC series</h2>
+    <p class="sec-lead">{{ series.lead }}</p>
+    {% include "series_card.html" %}
+  </div>
+</section>
+
+<section class="section" id="tutorials">
+  <div class="container">
+    <h2 class="sec">All tutorials</h2>
+    <p class="sec-lead">Every tutorial lists the exact hardware, tool versions and steps, and was built and tested on the board it describes.</p>
+    <div class="filters">
+      <button class="on" data-tag="all">All</button>
+      {% for p in platforms %}<button data-tag="{{ p.id }}">{{ p.name }}</button>{% endfor %}
+    </div>
+    <div class="grid">
+      {% for t in tutorials %}{% include "card.html" %}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

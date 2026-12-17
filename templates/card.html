@@ -1,0 +1,9 @@
+<a class="card" href="{{ root }}tutorials/{{ t.slug }}/" data-tags="{{ t.platform_ids|join(' ') }}">
+  <div class="thumb"><img src="{{ root }}tutorials/{{ t.slug }}/{{ t.thumb }}" alt="" loading="lazy"></div>
+  <div class="body">
+    <div class="chips">{% if t.series %}<span class="chip accent">RFSoC series · Part {{ t.series.part }}</span>{% endif %}{% for p in t.platform_names %}<span class="chip">{{ p }}</span>{% endfor %}</div>
+    <h3>{{ t.title }}</h3>
+    <p>{{ t.summary }}</p>
+    <div class="foot"><span>{{ t.difficulty }}{% if t.duration %} · {{ t.duration }}{% endif %}</span><span>{{ t.date_human }}</span></div>
+  </div>
+</a>
