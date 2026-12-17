@@ -3,7 +3,7 @@
 <p>For this project, I am utilizing the Digilent Zybo-Z7 20 board. To begin, let's take a brief look at the XADC integrated into the Zynq-7000 SoC.</p>
 <h2>2. XADC Functions</h2>
 <p>The XADC on the Zynq-7000 chip performs two main functions:</p>
-<ul><li>It reads the zynq temperature from the temperature sensor and different zynw power rails.</li><li>Secondly, it converts analog signals to digital from external channels.</li></ul>
+<ul><li>It reads the Zynq temperature from the temperature sensor and different Zynq power rails.</li><li>Secondly, it converts analog signals to digital from external channels.</li></ul>
 <div class="box note"><b>Note</b><p>In this tutorial, we will mainly focus on reading data from an external analog port.</p></div>
 <p>The <strong>XADC</strong> can be utilized by instantiating the <strong>XADC Wizard IP</strong> in your hardware design. The configuration and operation of the XADC depend on your application's requirements and the method of control chosen:</p>
 <h2>3. XADC Configuration Methods</h2>
@@ -26,7 +26,7 @@
 <ul><li><strong>Dedicated Analog Input Channel</strong>: A primary analog input channel named <strong>VP/VN</strong>.</li><li><strong>Auxiliary Channels</strong>: Sixteen additional differential input channels, labeled <strong>VAUX [0..15]</strong>.</li></ul>
 <p>Each auxiliary channel features two differential input signals:</p>
 <ul><li><strong>Positive Input</strong>: Referred to as <strong>VP</strong> or <strong>VAUXP</strong>.</li><li><strong>Negative Input</strong>: Referred to as <strong>VN</strong> or <strong>VAUXN</strong>.</li></ul>
-<div class="box note"><b>Note</b><p>However, in this tutorial we will be using auxilary channels because the Zybo-Z7 20 board doesnot have any external PMOD connected to the the dedicated input channel</p></div>
+<div class="box note"><b>Note</b><p>However, in this tutorial we will be using auxiliary channels because the Zybo-Z7 20 board does not have any external PMOD connected to the dedicated input channel</p></div>
 <h2>6. XADC Resolution Overview</h2>
 <p>The Zynq-7000 XADC features a <strong>12-bit ADC</strong> capable of measuring voltages from <strong>0 to 3.3 V</strong> with a resolution of approximately <strong>0.8 millivolts</strong>.</p>
 <figure class="shot"><img alt="Figure 2: Voltage accuracy" src="img/fig-02.png"/><figcaption><b>Figure 2.</b> Voltage accuracy</figcaption></figure>
@@ -80,7 +80,7 @@
 <p>In order for our design to talk with the external buttons and PMODs, we need to set up a constraint file. The digilent boards constraint files can be downloaded from this <a href="https://github.com/Digilent/digilent-xdc" rel="noopener">link.</a> In the master directory, locate the file named <strong>Zybo-Z7-Master.xdc</strong> and download it. Then, from the Flow Navigator on the right, under the <strong>Project Manager</strong> heading, select <strong>Add Sources</strong>.</p>
 <figure class="shot"><img alt="Figure 7: Adding constraint sources" src="img/fig-10.png"/><figcaption><b>Figure 7.</b> Adding constraint sources</figcaption></figure>
 <p>A new window will appear from there Select <strong><em>"Add or create constraints."</em></strong></p>
-<figure class="shot"><img alt="Figure 8: Selcting constraint" src="img/fig-11.png"/><figcaption><b>Figure 8.</b> Selcting constraint</figcaption></figure>
+<figure class="shot"><img alt="Figure 8: Selecting constraint" src="img/fig-11.png"/><figcaption><b>Figure 8.</b> Selecting constraint</figcaption></figure>
 <p><strong><em>Click</em></strong> on Add Files and locate the Zybo-Z7-Master.xdc file and open it. Click Finish</p>
 <figure class="shot"><img alt="Figure 9: Selecting constraint file" src="img/fig-12.png"/><figcaption><b>Figure 9.</b> Selecting constraint file</figcaption></figure>
 <p>Under the sources tab and in the constraints directory, you will be able to locate this file.</p>
@@ -251,7 +251,7 @@ endmodule</code></pre>
 <figure class="shot"><img alt="Figure 41" src="img/fig-44.png"/><figcaption><b>Figure 41.</b></figcaption></figure>
 <p>Under<strong><em> "Create a new platform from hardware (XSA)"</em></strong> specify the XSA file you exported from hardware.</p>
 <figure class="shot"><img alt="Figure 42" src="img/fig-45.png"/><figcaption><b>Figure 42.</b></figcaption></figure>
-<p>Give your application a name and vivado will pick up the system project name itself. Select the processor core by defalult it is <strong><em>ps7_cortexa9_0.</em></strong></p>
+<p>Give your application a name and vivado will pick up the system project name itself. Select the processor core by default it is <strong><em>ps7_cortexa9_0.</em></strong></p>
 <figure class="shot"><img alt="Figure 43" src="img/fig-46.png"/><figcaption><b>Figure 43.</b></figcaption></figure>
 <p><strong><em>Leave</em></strong> everything on the next tab as it is. keep the operating system as standalone.</p>
 <figure class="shot"><img alt="Figure 44" src="img/fig-47.png"/><figcaption><b>Figure 44.</b></figcaption></figure>
@@ -616,10 +616,10 @@ int main() {
 <p>If you are using a custom IP in your design, it is recommended to use the JTAG boot option for programming and debugging. This allows you to load the bitstream and software directly onto the FPGA through the JTAG interface, ensuring proper integration and testing of your custom IP. For the Zybo-Z7 board, you will need to connect the JTAG interface properly. This involves changing the connector to the JTAG pin, as it is used for both debugging and programming the FPGA. This method ensures that your design works as expected before proceeding to other deployment options.</p>
 <figure class="shot"><img alt="Figure 49" src="img/fig-52.png"/><figcaption><b>Figure 49.</b></figcaption></figure>
 <p>Now connect the BNC probes to your PMOD JA pins 1 and 7.</p>
-<figure class="shot"><img alt="Figure 50: Hardaware Setup" src="img/fig-53.jpeg"/><figcaption><b>Figure 50.</b> Hardaware Setup</figcaption></figure>
-<p>To begin, open the Vitis IDE and locate the <em>XADC_SW_SYSTEM</em> project within your workspace. Once the project is open, right-click on the <em>XADC_SW [standalone_ps7_cortexa9_0]</em> entry in the project explorer. From the context menu, select <em>Run As</em> &gt; <em>Launch Hardware (Single Application Debug)</em>. This action will initiate the process of programming your device with the specified application. Once the programming is complete, your device should be ready for testing. At this point, your should observe the outpur generated by your system on the PuTTY terminal. You should see the output displayed as shown in the figure below.</p>
+<figure class="shot"><img alt="Figure 50: Hardware Setup" src="img/fig-53.jpeg"/><figcaption><b>Figure 50.</b> Hardware Setup</figcaption></figure>
+<p>To begin, open the Vitis IDE and locate the <em>XADC_SW_SYSTEM</em> project within your workspace. Once the project is open, right-click on the <em>XADC_SW [standalone_ps7_cortexa9_0]</em> entry in the project explorer. From the context menu, select <em>Run As</em> &gt; <em>Launch Hardware (Single Application Debug)</em>. This action will initiate the process of programming your device with the specified application. Once the programming is complete, your device should be ready for testing. At this point, you should observe the output generated by your system on the PuTTY terminal. You should see the output displayed as shown in the figure below.</p>
 <figure class="shot"><img alt="Figure 51" src="img/fig-54.png"/><figcaption><b>Figure 51.</b></figcaption></figure>
-<p>Now activate your signal generator for me I will turn on signal output from picoscpe software.</p>
+<p>Now activate your signal generator for me I will turn on signal output from PicoScope software.</p>
 <figure class="shot"><img alt="Figure 52" src="img/fig-55.png"/><figcaption><b>Figure 52.</b></figcaption></figure>
 <p>Press the <em>Btn 0</em> button on your board. Each time the button is pressed, you should receive 1, 000 samples displayed in your PuTTY console. These samples are being transmitted to the Zynq Processing System (PS) RAM. You can observe the process in Video 1, which demonstrates the functionality.</p>
 <figure class="video"><iframe allowfullscreen="" loading="lazy" src="https://www.youtube.com/embed/t0QEyjs2cO8?rel=0" title="Video 1"></iframe><figcaption><b>Video 1.</b></figcaption></figure>

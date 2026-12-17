@@ -1,5 +1,5 @@
 {
-  "title": "Petalinux Build for ADRV9009 + ZCU102 Custom Design",
+  "title": "PetaLinux Build for ADRV9009 + ZCU102 Custom Design",
   "summary": "Step-by-step guide to build a custom PetaLinux image for the ADRV9009 + ZCU102 after modifying the HDL reference design by Analog Devices.",
   "date": "2025-10-13",
   "difficulty": "Intermediate",

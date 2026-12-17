@@ -22,7 +22,7 @@
 <figure class="shot"><img alt="Figure 6: FIR Decimation Block Parameters" src="img/fig-06.png"/><figcaption><b>Figure 6.</b> FIR Decimation Block Parameters</figcaption></figure>
 <figure class="shot"><img alt="Figure 7: Low pass Filter Block Parameters" src="img/fig-07.png"/><figcaption><b>Figure 7.</b> Low pass Filter Block Parameters</figcaption></figure>
 <p>The signal after the envelope extraction can be seen in figure 8.</p>
-<figure class="shot"><img alt="Figure 8: Signal after enevelope extraction" src="img/fig-08.jpeg"/><figcaption><b>Figure 8.</b> Signal after enevelope extraction</figcaption></figure>
+<figure class="shot"><img alt="Figure 8: Signal after envelope extraction" src="img/fig-08.jpeg"/><figcaption><b>Figure 8.</b> Signal after envelope extraction</figcaption></figure>
 <p>As seen in Figure 8, after applying the envelope detection algorithm, the signal amplitude has significantly increased, effectively distinguishing it from the noise. Within the noise region, no unwanted transitions are present, making it easier to differentiate the pulse from the background. This enhancement improves our ability to accurately determine whether a pulse is present in the signal, leading to more reliable detection.</p>
 <p>Based on this post-processing of the signal, it became easier to select a constant threshold value to determine the presence of a pulse. The block outputs either a '1' or '0, ' indicating whether a pulse is detected. However, instead of using a fixed threshold, the detection can be further improved by making the threshold adaptive using methods such as standard deviation-based analysis. This approach allows the system to dynamically adjust the threshold based on noise variations, enhancing detection accuracy in different signal conditions. The final simulink model can be seen in figure 9.</p>
 <figure class="shot"><img alt="Figure 9: Final Simulink Block Diagram" src="img/fig-09.png"/><figcaption><b>Figure 9.</b> Final Simulink Block Diagram</figcaption></figure>
@@ -40,9 +40,9 @@
 <figure class="shot"><img alt="Figure 11: Device Selection (1)" src="img/fig-12.png"/><figcaption><b>Figure 11.</b> Device Selection (1)</figcaption></figure>
 <figure class="shot"><img alt="Figure 11: Device Selection (2)" src="img/fig-13.png"/><figcaption><b>Figure 11.</b> Device Selection (2)</figcaption></figure>
 <h3>Model Creation</h3>
-<p>There are some specifc guidelines given by AMD for IP core generation. To follow this tutorial following poinst to be kept in mind.</p>
-<p>Gateway in/out Blocks are trested as inputs/outputs</p>
-<p>Anything between these ports will automaticlally be identidfied by vitis model composer hub and can be converted into IPs.</p>
+<p>There are some specific guidelines given by AMD for IP core generation. To follow this tutorial following points to be kept in mind.</p>
+<p>Gateway in/out Blocks are treated as inputs/outputs</p>
+<p>Anything between these ports will automatically be identified by vitis model composer hub and can be converted into IPs.</p>
 <p>For identification to be possible by the vitis model composer hub the desired blocks performing the function to be converted into subsystems AMD provides specific guidelines for IP core generation—because, of course, designing hardware isn’t already complicated enough! To successfully follow this tutorial, keep the following points in mind:</p>
 <ul><li><strong>Gateway In/Out blocks</strong> are treated as inputs and outputs. Think of them as the VIP entrance and exit for your data.</li><li><strong>Anything between these ports</strong> will be automatically detected by the <strong>Vitis Model Composer Hub</strong> and can be converted into IPs—like magic, but with more debugging.</li><li><strong>For proper identification</strong>, any blocks performing a function must be converted into subsystems. If you don’t do this, Vitis might just pretend it never saw them.</li></ul>
 <h3>Gateway In/Out</h3>
@@ -86,7 +86,7 @@
 <p>As seen in <strong>Figure 21</strong>, multiple <strong>subsystems</strong> have been created to organize the design. You can either structure your model similarly or simplify it by encapsulating everything from <strong>Gateway In</strong> to <strong>Gateway Out</strong> into a <strong>single subsystem</strong>.</p>
 <p>With the block design now complete, we are ready to proceed with <strong>code generation</strong>. Ensure all configurations are set correctly before moving to the next step.</p>
 <h3>Final Result (Model Composer Flow)</h3>
-<p>At this point simulate the design if both outputs normal simulink flow and model composer flow are similar means you ave successfully replicated the algorithm. My results excatly match as shown below.</p>
+<p>At this point simulate the design if both outputs normal simulink flow and model composer flow are similar means you ave successfully replicated the algorithm. My results exactly match as shown below.</p>
 <figure class="shot"><img alt="Pulse Detection Output Model Composer Flow" src="img/fig-24.png"/><figcaption>Pulse Detection Output Model Composer Flow</figcaption></figure>
 <h2>7. Code and IP Generation</h2>
 <p>Open the <strong>Vitis Model Composer Hub</strong> once again. If all steps were followed correctly, your system should now be listed under the <strong>Code Generation</strong> tab with a <strong>green check mark</strong>, indicating that it is ready for further processing.</p>
@@ -107,7 +107,7 @@
 <p>The <strong>Export</strong> section is where we finalize and export our <strong>IP for Vivado</strong>. To ensure a smooth integration, configure the settings exactly as shown in <strong>Figure 26</strong>, then click <strong>Export</strong>. This will take some time and a message similar to as in figure 27 will appear.</p>
 <p>This process will generate the necessary <strong>IP files</strong>, making them ready for use in <strong>Vivado's IP Catalog</strong>. Once exported, you can easily integrate the custom IP into your <strong>Vivado design flow</strong> for further processing and implementation.</p>
 <figure class="shot"><img alt="Figure 26: Export" src="img/fig-29.png"/><figcaption><b>Figure 26.</b> Export</figcaption></figure>
-<figure class="shot"><img alt="Figure 27: Completeted Message" src="img/fig-30.png"/><figcaption><b>Figure 27.</b> Completeted Message</figcaption></figure>
+<figure class="shot"><img alt="Figure 27: Completed Message" src="img/fig-30.png"/><figcaption><b>Figure 27.</b> Completed Message</figcaption></figure>
 <h2>8. Adding the Custom IP to Vivado</h2>
 <p>Open <strong>Vivado</strong> and create a <strong>new project</strong>. Once the project is set up, navigate to the <strong>top bar</strong>, click on <strong>Tools</strong>, and then select <strong>Settings</strong>.</p>
 <p>Follow the steps shown in <strong>Figure 28</strong> to configure the required settings. This step ensures that Vivado is correctly set up to recognize and integrate the exported <strong>custom IP</strong> into your project.</p>

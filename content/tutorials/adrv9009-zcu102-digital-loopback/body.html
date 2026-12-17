@@ -22,9 +22,9 @@
 <ul><li><strong>Optional RF cables or SMA connectors</strong> (for verification, if using external signals).</li></ul>
 <figure class="shot"><img alt="Figure 4: RF Cables" src="img/fig-04.jpeg"/><figcaption><b>Figure 4.</b> RF Cables</figcaption></figure>
 <ul><li><strong>Spectrum Analyzer</strong> (I am using FieldFox Microwave Analyzer)</li></ul>
-<figure class="shot"><img alt="Figure 5: FieldFox Microwve Analyzer" src="img/fig-05.jpeg"/><figcaption><b>Figure 5.</b> FieldFox Microwve Analyzer</figcaption></figure>
+<figure class="shot"><img alt="Figure 5: FieldFox Microwave Analyzer" src="img/fig-05.jpeg"/><figcaption><b>Figure 5.</b> FieldFox Microwave Analyzer</figcaption></figure>
 <ul><li><strong>Signal Source</strong> (I am using SynthUSB3 with laptop)</li></ul>
-<figure class="shot"><img alt="Figure 6: SynthUSB3 RF Signal Genertor" src="img/fig-06.jpeg"/><figcaption><b>Figure 6.</b> SynthUSB3 RF Signal Genertor</figcaption></figure>
+<figure class="shot"><img alt="Figure 6: SynthUSB3 RF Signal Generator" src="img/fig-06.jpeg"/><figcaption><b>Figure 6.</b> SynthUSB3 RF Signal Generator</figcaption></figure>
 <h3>Tools</h3>
 <ul><li><strong>Vivado Design Suite (2024.2 or compatible).</strong> For building, synthesizing, and programming the HDL reference design.</li><li><strong>Vitis / No-OS SDK.</strong> Minimal software setup to configure ADRV9009</li></ul>
 <h3>Prerequisites</h3>
@@ -39,7 +39,7 @@
 <p>On the <strong>receive side</strong>, digitized samples from the ADRV9009 ADCs are transferred to the FPGA through:</p>
 <p><strong>1. util_adxcvr IP:</strong> which uses Gigabit transceivers in the background to handle huge bandwidth of data coming over JESD protocol.</p>
 <p><strong>2. JESD_Rx IP:</strong> Responsible for JESD204B/C protocol handling, including scrambling/descrambling, lane alignment, character replacement and alignment monitoring.</p>
-<p><strong>3. RX_TPL_Core IP:</strong> This IP core is used for extraction of Payload(samples) from the JESD fromat into serial stream. Transport layer peripherals are responsible for converter specific data framing and de-framing.</p>
+<p><strong>3. RX_TPL_Core IP:</strong> This IP core is used for extraction of Payload(samples) from the JESD format into serial stream. Transport layer peripherals are responsible for converter specific data framing and de-framing.</p>
 <p><strong>4. Decimation: </strong> Before this IP the data is ready for application layer, this IP in reference design is application layer from here data flows into util_cpack IP.</p>
 <p><strong>5. Util_cpack:</strong> This IP is a utility IP which packs the samples from both Receive channels to be sent over DMA to DDR.</p>
 <p><strong>6. DMA IP:</strong> This IP receives serial packed data from util_cpack and transfer to DDR through PS involvement.</p>
@@ -60,7 +60,7 @@
 <figure class="shot"><img alt="Figure 11: Data Format for tx_adrv9009_tpl_core" src="img/fig-11.png"/><figcaption><b>Figure 11.</b> Data Format for tx_adrv9009_tpl_core</figcaption></figure>
 <p>The core that excepts this data is shown in <strong>Figure 12</strong></p>
 <figure class="shot"><img alt="Figure 12: tx_adrv9009_tpl_core data" src="img/fig-12.png"/><figcaption><b>Figure 12.</b> tx_adrv9009_tpl_core data</figcaption></figure>
-<p>As you can see in table above the transmit side expects two consecutive samples in parallell. And on the receive side you are getting one sample per clock for both channels. The receive side has 2 JESD lanes and the trasnmit side has 4 but the data rate is matched because the the tx side clock is half the receive side clock. This whole concept is elaborated in below section.</p>
+<p>As you can see in table above the transmit side expects two consecutive samples in parallel. And on the receive side you are getting one sample per clock for both channels. The receive side has 2 JESD lanes and the transmit side has 4 but the data rate is matched because the tx side clock is half the receive side clock. This whole concept is elaborated in below section.</p>
 <h2>6. Understanding ADC-DAC Internal Loopback: Data Handling, JESD Lanes, and Clock Matching</h2>
 <p>In this tutorial section, we'll dive deep into the concept of internal loopback between an Analog-to-Digital Converter (ADC) and a Digital-to-Analog Converter (DAC), with a specific focus on how data is processed on the transmit (TX) and receive (RX) sides. This is particularly relevant in high-speed data converter systems, such as those using the JESD204B/C interface standard, commonly found in RF systems, software-defined radios, and FPGA-based designs (e.g., Xilinx RFSoC or Analog Devices transceivers). The internal loopback allows for testing and validation by routing digital data from the ADC output directly back to the DAC input within the device, bypassing external analog paths. This helps in verifying signal integrity, synchronization, and data flow without needing external hardware.</p>
 <p>The above section <strong>5. ADC and DAC Data Path Analysis</strong> summary highlights a key asymmetry in how data is handled between the TX (DAC) and RX (ADC) sides, including differences in parallelism, JESD lanes, and clock rates. We'll break this down step by step, starting with foundational concepts, then exploring the TX and RX sides in detail, and finally explaining how the data rates are balanced despite these differences. We'll use tables to illustrate data formats and timing, and incorporate diagrams for visual clarity.</p>
@@ -81,7 +81,7 @@
 <h4>Sequential Sample Output Explained</h4>
 <ul><li>The ADC captures analog signals and converts them to digital at a high sample rate, often with decimation to reduce data volume.</li><li>"One sample per clock for both channels" implies that per device clock, the interface provides one sample from channel 1 and one from channel 2 simultaneously, but without the parallelism seen on TX. This is common in decimated modes where the output rate is lower than the raw ADC rate.</li><li>For example, if the ADC samples at 4 GSPS but decimates by 4, the output is 1 GSPS, delivered one sample per clock.</li><li>In JESD204, this data is then packed into frames and sent over lanes. With fewer lanes (2 in this case), the serialization must be efficient to avoid overflow.</li></ul>
 <h2>7. Modification of Design for ADC-DAC Internal LoopBack</h2>
-<p>Section 6 and 7 elaborate in length how data is available from ADC and DAC. To acheive the internal loop back we need to re format the data and increase the data for DAC.</p>
+<p>Section 6 and 7 elaborate in length how data is available from ADC and DAC. To achieve the internal loop back we need to re format the data and increase the data for DAC.</p>
 <h3>Step 1: Identification of point for Data Tapping (Receive Side)</h3>
 <p>The receive-side data is tapped <strong>after the </strong><strong><code>util_adrv9009_rx_cpack</code></strong><strong> block</strong>, as shown in <strong>Figure 14</strong>. This block outputs packed and aligned ADC samples, making it a suitable point for internal digital loopback.</p>
 <p>The exact signal used for tapping the receive data is:</p>
@@ -95,13 +95,13 @@
 <p>The FIFO naturally:</p>
 <ul><li>Buffers incoming RX samples</li><li>Accumulates multiple samples for the TX side</li><li>Safely handles CDC between different clock domains</li></ul>
 <p>In other words, instead of manually reinventing buffering and CDC logic (and debugging it at 3 AM), we let the FIFO do what it does best—<strong>quietly keep our data and our sanity intact</strong>.</p>
-<p>Follow below Instructions exactly (elaborated through Figures to acheive this)</p>
+<p>Follow below Instructions exactly (elaborated through Figures to achieve this)</p>
 <p>(Ⅰ) Press CTRL+I this will open the IP menu from here search and add FIFO Generator to the block diagram.</p>
 <figure class="shot"><img alt="Figure 15: LogiCore FIFO Generator IP" src="img/fig-15.png"/><figcaption><b>Figure 15.</b> LogiCore FIFO Generator IP</figcaption></figure>
-<p>(Ⅱ) Next Double click the IP and Confgure it according to Figures below</p>
+<p>(Ⅱ) Next Double click the IP and Configure it according to Figures below</p>
 <figure class="shot"><img alt="Figure 16: FIFO Generator Customization" src="img/fig-16.png"/><figcaption><b>Figure 16.</b> FIFO Generator Customization</figcaption></figure>
 <figure class="shot"><img alt="Figure 17: FIFO Generator Customization" src="img/fig-17.png"/><figcaption><b>Figure 17.</b> FIFO Generator Customization</figcaption></figure>
-<p>At this point Click Ok and our FIFO Generator is ready for storing data and handling CDC.</p>
+<p>At this point Click OK and our FIFO Generator is ready for storing data and handling CDC.</p>
 <h3>Step 3: Connecting Receive Side</h3>
 <p><strong>Now</strong> as identified earlier the tapping point is <strong><code>util_adrv9009_rx_cpack</code></strong> IP and the exact signal is named <code>packed_fifo_wr_data[63:0].</code></p>
 <p>(Ⅰ) Click on plus sign of packed_fifo_wr bus (util_adrv9009_rx_cpack) and extend it do the same for FIFO_WRITE bus (fifo_generator_ip) plus sign and extend it. Make the connections according to Figure 18.</p>
@@ -118,11 +118,11 @@
 <ul><li>The <strong>64-bit word that arrives first</strong> is placed in the <strong>most significant bits (MSB)</strong></li><li>The <strong>64-bit word that arrives second</strong> is placed in the <strong>least significant bits (LSB)</strong></li></ul>
 <div class="box warn"><b>Important</b><p>Unfortunately, the <strong>transmit side expects the opposite ordering</strong>.If this data is forwarded to the TX path without correcting the order, the DAC output will exhibit <strong>spurs at multiples of the DAC clock frequency</strong>. At that point, you may spend weeks questioning your JESD configuration, clocking, and even your life choices—speaking from experience.</p></div>
 <p><strong>Figure 21</strong> shows the FIFO Generator data storage format as documented in the AMD Vivado FIFO Generator IP documentation and explains this MSB/LSB ordering behavior.</p>
-<figure class="shot"><img alt="Figure 21: FIFO Generator Ouput Data Format" src="img/fig-21.png"/><figcaption><b>Figure 21.</b> FIFO Generator Ouput Data Format</figcaption></figure>
+<figure class="shot"><img alt="Figure 21: FIFO Generator Output Data Format" src="img/fig-21.png"/><figcaption><b>Figure 21.</b> FIFO Generator Output Data Format</figcaption></figure>
 <p>(Ⅰ) To handle this we will be using classic slice and concat blocks. Add two slice IPs and one concat IP and configure them as shown in figures below.</p>
 <figure class="shot"><img alt="Figure 22: xlslice_0 Configurations" src="img/fig-22.png"/><figcaption><b>Figure 22.</b> xlslice_0 Configurations</figcaption></figure>
 <figure class="shot"><img alt="Figure 23: xlslice_1 configuration" src="img/fig-23.png"/><figcaption><b>Figure 23.</b> xlslice_1 configuration</figcaption></figure>
-<figure class="shot"><img alt="Figure 24: Conact IP Configuration" src="img/fig-24.png"/><figcaption><b>Figure 24.</b> Conact IP Configuration</figcaption></figure>
+<figure class="shot"><img alt="Figure 24: Concat IP Configuration" src="img/fig-24.png"/><figcaption><b>Figure 24.</b> Concat IP Configuration</figcaption></figure>
 <p>(ⅠⅠ) Now make the connections according to Figure 25. Connect xlslice_0 to in0 of concat block and xl_slice_1 to in1 of the concat block. Since concat block places input at in0 in LSB this solves our problem. Also tie rd_enable to 1</p>
 <figure class="shot"><img alt="Figure 25: FIFO_READ Signal Connections" src="img/fig-25.png"/><figcaption><b>Figure 25.</b> FIFO_READ Signal Connections</figcaption></figure>
 <h3>Step 5: Feeding DATA to DAC Side</h3>
@@ -137,7 +137,7 @@
 <p>(ⅠⅠⅠ) Make the connections according to below Figure.</p>
 <figure class="shot"><img alt="Figure 29: Read Side Connections" src="img/fig-29.png"/><figcaption><b>Figure 29.</b> Read Side Connections</figcaption></figure>
 <h3>Step 6: Bitstream Generation &amp; Exporting.xsa</h3>
-<p>(Ⅰ) At this point all the modifications are complete vaildate the design. It should show <strong>success</strong> and generate bitstream.</p>
+<p>(Ⅰ) At this point all the modifications are complete validate the design. It should show <strong>success</strong> and generate bitstream.</p>
 <figure class="shot"><img alt="Figure 30: Validation and Bitstream Generation" src="img/fig-30.png"/><figcaption><b>Figure 30.</b> Validation and Bitstream Generation</figcaption></figure>
 <p>(ⅠⅠ) Now export the.xsa file and select option of include bitstream</p>
 <p>File--&gt;Export--&gt;Export Hardware--&gt;include bitstream</p>
@@ -179,15 +179,15 @@ make</code></pre>
 <ul><li><strong>Do not</strong> create a new application project when prompted. Simply <strong>close the "Create Application Project" wizard</strong>.</li></ul>
 <p>Vitis will automatically detect the existing project files and metadata within the selected workspace directory.</p>
 <h4>4.2 Understanding and Modifying the Application</h4>
-<p>The default reference design included in the no-OS project is configured primarily for <strong>transmission (Tx) os</strong> samples from DDR and storing of Received samples in DDR.</p>
-<p>To extend the functionality of the application to acheive adc-dac internal loopback we need to modify our main file and device configuration file. The files include:</p>
+<p>The default reference design included in the no-OS project is configured primarily for <strong>transmission (Tx)</strong> of samples from DDR and storing of Received samples in DDR.</p>
+<p>To extend the functionality of the application to achieve adc-dac internal loopback we need to modify our main file and device configuration file. The files include:</p>
 <p><strong><em>1. headless.c (app/adrv9009/src)</em></strong></p>
-<p><strong><em>2. talsie_config.c (app/adrv9009/profiles)</em></strong></p>
+<p><strong><em>2. talise_config.c (app/adrv9009/profiles)</em></strong></p>
 <p><strong><em>3. talise_config_ad9528.h (app/adrv9009/profiles)</em></strong></p>
 <p>These files are responsible for:</p>
 <ul><li>Initializing system peripherals</li><li>Configuring the ADRV9009 transceiver</li></ul>
 <p>In our case modification were made to headless.c for:</p>
-<ul><li>Initalization only</li></ul>
+<ul><li>Initialization only</li></ul>
 <p>My version of headless.c is as below:</p>
 <pre><code>// Custom Design Includes
 #include "xparameters.h"
@@ -435,7 +435,7 @@ error_0:
     return 0;
 }</code></pre>
 <h3>Step 5: Modifying talise_config.c</h3>
-<p><strong>talise_config.c</strong> is the main file that configures all the necessary configuration paramters of ADRV9009 like sampling rate etc. My version of of talise_config is as below:</p>
+<p><strong>talise_config.c</strong> is the main file that configures all the necessary configuration parameters of ADRV9009 like sampling rate etc. My version of talise_config is as below:</p>
 <pre><code>/**
  * \file adrv9009/profiles/tx_bw200_ir245p76_rx_bw200_or245p76_orx_bw200_or245p76_dc245p76/talise_config.c
  * \brief Contains Talise configuration settings for the Talise API
@@ -895,7 +895,7 @@ static ad9528spiSettings_t clockSpiSettings = {
 		printf("error: TALISE_setRfPllFrequency() failed\n");
 		goto error_11;
 	}</code></pre>
-<p>Now since the max bandwidth on receive side is 200MHz. So your source should be <strong><em>input freq = LO_value</em></strong><strong><em>(+-)</em></strong><strong><em>100MHz.</em></strong> In my case since my LO is at 2GHz you cane see in figure 33 I am producing a value a frequnecy of 2040Mhz from my signal Source.</p>
+<p>Now since the max bandwidth on receive side is 200MHz. So your source should be <strong><em>input freq = LO_value</em></strong><strong><em>(+-)</em></strong><strong><em>100MHz.</em></strong> In my case since my LO is at 2GHz you can see in figure 33 I am producing a frequency of 2040 MHz from my signal Source.</p>
 <h2>10. Programming The device and Monitoring output</h2>
 <p>Now program the device by <strong>right-clicking the application → </strong><strong><em>Single Application Debug</em></strong>.Once the bitstream and application are loaded, the design comes up with the internal ADC-to-DAC digital loopback enabled.</p>
 <p><strong>Voilà — the loopback is up and running.</strong></p>

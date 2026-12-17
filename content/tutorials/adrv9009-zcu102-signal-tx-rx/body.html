@@ -1,10 +1,10 @@
 <h2>1. Introduction</h2>
 <p>Modern society relies heavily on connectivity, making communication systems engineering a vital field. Unlike decades ago, when engineers worked in specialized silos—handling tasks like algorithm development, performance analysis, digital hardware implementation, or radio frequency front-end design—today’s engineers must master multiple skills. The rise of software-defined radio (SDR) has blurred these boundaries, requiring engineers to design algorithms and implement them on platforms like FPGAs or embedded devices, ending the era of isolated task silos.</p>
 <p>This comprehensive tutorial serves as an accessible entry point into the world of Software-Defined Radios (SDRs). It provides step-by-step guidance on generating and receiving signals using SDR technology, while also demonstrating how to verify that the transmitted signal matches the intended output, ensuring accuracy and reliability in your SDR projects.</p>
-<h2>2. Introduction to Hardware Kits</h2>
+<h2>2. Hardware Kits</h2>
 <h3>ADRV9009</h3>
-<p>ADRV9009 is a dual-channel RF transmitter and receiver. It also has two observation receivers. General charachteristics are shown in Figure 1. Detailed parameters can be seen from the devices datasheet available on internet.</p>
-<figure class="shot"><img alt="Figure 1: General Paramters ADRV9009" src="img/fig-01.png"/><figcaption><b>Figure 1.</b> General Paramters ADRV9009</figcaption></figure>
+<p>ADRV9009 is a dual-channel RF transmitter and receiver. It also has two observation receivers. General characteristics are shown in Figure 1. Detailed parameters can be seen from the devices datasheet available on internet.</p>
+<figure class="shot"><img alt="Figure 1: General Parameters ADRV9009" src="img/fig-01.png"/><figcaption><b>Figure 1.</b> General Parameters ADRV9009</figcaption></figure>
 <h3>ZCU102</h3>
 <p>The ZCU102 Evaluation Kit enables designers to jumpstart designs for automotive, industrial, video, and communications applications. This kit features an AMD Zynq™ UltraScale+™ MPSoC with a quad-core Arm® Cortex®-A53, dual-core Cortex-R5F real-time processors, and a Mali™-400 MP2 graphics processing unit based on 16nm FinFET+ programmable logic fabric by AMD. The ZCU102 supports all major peripherals and interfaces, enabling development for a wide range of applications.</p>
 <h2>3. Design</h2>
@@ -15,8 +15,8 @@
 <p>In this design, the <strong>JESD204B high-speed serial interface protocol</strong> is employed to facilitate data transmission between the <strong>ADRV9009 transceiver</strong> and the <strong>ZCU102 FPGA board</strong>. This protocol enables the transfer of high-throughput data streams from the onboard <strong>Analog-to-Digital Converters (ADCs)</strong> and <strong>Digital-to-Analog Converters (DACs)</strong> on the ADRV9009 to the FPGA for processing.</p>
 <p>The ability to handle such high data rates is made possible by the inclusion of <strong>GTY transceivers</strong> in modern FPGAs. These high-speed serial transceivers support multi-gigabit communication, making them ideal for interfacing with high-performance RF front-end devices over the JESD204B protocol.</p>
 <p>Figures <strong>3</strong> and <strong>4</strong> illustrate typical connection architectures between data converter boards (such as the ADRV9009) and the processing platform (ZCU102 FPGA). These diagrams provide insight into the physical and logical connectivity required for efficient high-speed data acquisition and transmission.</p>
-<figure class="shot"><img alt="Figure 3: Conncectivity between DAC and FPGA" src="img/fig-03.png"/><figcaption><b>Figure 3.</b> Conncectivity between DAC and FPGA</figcaption></figure>
-<figure class="shot"><img alt="Figure 4: Connectivity beteen ADC and FPGA" src="img/fig-04.png"/><figcaption><b>Figure 4.</b> Connectivity beteen ADC and FPGA</figcaption></figure>
+<figure class="shot"><img alt="Figure 3: Connectivity between DAC and FPGA" src="img/fig-03.png"/><figcaption><b>Figure 3.</b> Connectivity between DAC and FPGA</figcaption></figure>
+<figure class="shot"><img alt="Figure 4: Connectivity between ADC and FPGA" src="img/fig-04.png"/><figcaption><b>Figure 4.</b> Connectivity between ADC and FPGA</figcaption></figure>
 <h2>4. Hardware Setup</h2>
 <h3>Step 1: Connect the ADRV9009 to the ZCU102</h3>
 <ul><li>Take the <strong>ADRV9009-W/PCBZ</strong> evaluation board and securely connect it to the <strong>HPC1 FMC (High-Pin Count) connector</strong> on the <strong>ZCU102</strong> FPGA development board.</li><li>Ensure the FMC connector is properly aligned and firmly seated to avoid signal integrity issues during operation.</li></ul>
@@ -96,8 +96,8 @@ make</code></pre>
 <p>This file is responsible for:</p>
 <ul><li>Initializing system peripherals</li><li>Configuring the ADRV9009 transceiver</li><li>Starting the transmission process</li><li>Managing runtime behavior (e.g., stopping, looping, or receiving)</li></ul>
 <p>In our case modification were made to headless.c for:</p>
-<ul><li>Continuous transmission</li><li>To receive data store it in memory has in hardware reception side is already conncted to a DMA which is further routed to the processor.</li><li>Stream received that printing over UART. (For visualization in MATLAB)</li></ul>
-<p>headless.c File can be found in th projects folder: adrv9009/src/app and my version is as below:</p>
+<ul><li>Continuous transmission</li><li>To receive data store it in memory has in hardware reception side is already connected to a DMA which is further routed to the processor.</li><li>Stream received that printing over UART. (For visualization in MATLAB)</li></ul>
+<p>headless.c File can be found in the projects folder: adrv9009/src/app and my version is as below:</p>
 <pre><code>/**
  * \file adrv9009/src/app/headless.c
  *
@@ -557,8 +557,8 @@ error_0:
 //#endif
 	return 0;
 }</code></pre>
-<p>Now build the Project In vitis by pressing CTRL+B. If the project is run succesfully you will see two green ticks adjacent to debug indicator in assitant bar as Shown in Figure 8.</p>
-<figure class="shot"><img alt="Figure 8 : Assisstant Bar" src="img/fig-08.png"/><figcaption><b>Figure 8.</b> Assisstant Bar</figcaption></figure>
+<p>Now build the Project In vitis by pressing CTRL+B. If the project is run successfully you will see two green ticks adjacent to debug indicator in assistant bar as Shown in Figure 8.</p>
+<figure class="shot"><img alt="Figure 8 : Assistant Bar" src="img/fig-08.png"/><figcaption><b>Figure 8.</b> Assistant Bar</figcaption></figure>
 <h3>Step 9: Setting up PuTTY</h3>
 <p>To monitor debug output, such as <code>printf</code> statements from your software application running on the ZCU102 board, you will need to set up a <strong>serial terminal interface</strong>. This allows you to view runtime messages over UART, which is essential for debugging and verification.</p>
 <h4>9.1 Use a Serial Terminal Program</h4>
@@ -582,7 +582,7 @@ error_0:
 <ul><li>Take the <strong>ADRV9009-W/PCBZ</strong> evaluation board and securely connect it to the <strong>HPC1 FMC (High-Pin Count) connector</strong> on the <strong>ZCU102</strong> FPGA development board.</li><li>Ensure the FMC connector is properly aligned and firmly seated to avoid signal integrity issues during operation.</li><li>Using a high-quality <strong>SMA (SubMiniature version A) coaxial cable</strong>, connect the <strong>TX1 output channel</strong> (Transmit Channel 1) on the ADRV9009 board to the input port of a <strong>spectrum analyzer</strong></li><li>The ADRV9009 is capable of operating up to at least <strong>6 GHz</strong>, so make sure that your spectrum analyzer supports a frequency range of <strong>6 GHz or higher</strong> to capture and analyze the transmitted signal accurately.</li></ul>
 <div class="box note"><b>Note</b><p>Ensure that proper RF handling precautions are taken to prevent damage to equipment and to maintain signal fidelity.</p></div>
 <p>After this Program the FPGA. You will receive an output on PuTTY terminal similar to video below.</p>
-<figure class="video"><iframe allowfullscreen="" loading="lazy" src="https://www.youtube.com/embed/JKsjHvH7ApA?rel=0" title="Video 1: PuTTY Session for the first Confiuration"></iframe><figcaption><b>Video 1.</b> PuTTY Session for the first Confiuration</figcaption></figure>
+<figure class="video"><iframe allowfullscreen="" loading="lazy" src="https://www.youtube.com/embed/JKsjHvH7ApA?rel=0" title="Video 1: PuTTY Session for the first Configuration"></iframe><figcaption><b>Video 1.</b> PuTTY Session for the first Configuration</figcaption></figure>
 <p>Frequency of around 4GHz on the spectrum analyzer should be visible as a peak. My entire step in first configuration and the spectrum results can be seen in Video 2.</p>
 <figure class="video"><iframe allowfullscreen="" loading="lazy" src="https://www.youtube.com/embed/Op7LmOTEumY?rel=0" title="Video 2: Setup and Spectrum"></iframe><figcaption><b>Video 2.</b> Setup and Spectrum</figcaption></figure>
 <p>You must have noticed by now that at end of the PuTTY print commands there are series of numbers being displayed these are actually values of samples stored in memory. But these re presently garbage values stored in memory as there is not input to the receive chain. Which takes us to our configuration two.</p>
@@ -648,5 +648,5 @@ grid on;
 xlim([0 20]);  % Zoom into lower frequencies (e.g., 0-20 MHz)</code></pre>
 <p>In this code I am plotting the samples and taking FFT. Plot of samples and their FFT is shown in Figure 13.</p>
 <figure class="shot"><img alt="Figure 13: RAW ADC Received Samples and Their FFT" src="img/fig-13.png"/><figcaption><b>Figure 13.</b> RAW ADC Received Samples and Their FFT</figcaption></figure>
-<p>As you can see the FFT to be centered at around 1.97Mhz. Ideally it should have been centered at zero because LO is shared in transmission and reception. So this represents the error and in my case it remained persistant at all frequency ranges.</p>
+<p>As you can see the FFT to be centered at around 1.97 MHz. Ideally it should have been centered at zero because LO is shared in transmission and reception. So this represents the error and in my case it remained persistent at all frequency ranges.</p>
 <p>That is it for this tutorial. I hope you like the effort and will be happy to hear nay feedback. For any query or guidance mail me at saqibsherawan@gmail.com.</p>

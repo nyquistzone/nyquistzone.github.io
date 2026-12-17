@@ -29,6 +29,35 @@ NOTE_KIND = {'very important': 'warn', 'important tip': 'warn', 'important': 'wa
              'pro tip': 'tip', 'top tips': 'tip', 'tip': 'tip', 'note': 'note'}
 LABEL = {'warn': 'Important', 'tip': 'Tip', 'note': 'Note'}
 
+# Spelling and grammar slips in the original text (prose, captions and alt text only, never code).
+# '~' marks a pattern that brings its own boundaries
+TYPOS = [(re.compile(a[1:] if a[0] == '~' else r'\b' + a + r'\b'), b) for a, b in [
+    ('Conact', 'Concat'), ('Confgure', 'Configure'), ('Genertor', 'Generator'), ('Initalization', 'Initialization'),
+    ('Microwve', 'Microwave'), ('Ouput', 'Output'), ('acheive', 'achieve'), ('frequnecy', 'frequency'),
+    ('fromat', 'format'), ('parallell', 'parallel'), ('paramters', 'parameters'), ('Paramters', 'Parameters'),
+    ('talsie', 'talise'), ('trasnmit', 'transmit'), ('vaildate', 'validate'), ('gneric', 'generic'),
+    ('soit isme', 'some'), ('tutotrial', 'tutorial'), ('succesfully', 'successfully'), ('Assisstant', 'Assistant'),
+    ('assitant', 'assistant'), ('Confiuration', 'Configuration'), ('Conncectivity', 'Connectivity'),
+    ('beteen', 'between'), ('charachteristics', 'characteristics'), ('conncted', 'connected'),
+    ('persistant', 'persistent'), ('Completeted', 'Completed'), ('automaticlally', 'automatically'),
+    ('enevelope', 'envelope'), ('excatly', 'exactly'), ('identidfied', 'identified'), ('poinst', 'points'),
+    ('specifc', 'specific'), ('trested', 'treated'), ('Hardaware', 'Hardware'), ('Selcting', 'Selecting'),
+    ('auxilary', 'auxiliary'), ('defalult', 'default'), ('doesnot', 'does not'), ('outpur', 'output'),
+    ('picoscpe', 'PicoScope'), ('zynw', 'Zynq'), ('the zynq', 'the Zynq'), ('your should', 'you should'),
+    ('th projects', 'the projects'), ('This setup require', 'This setup requires'), ('cane see', 'can see'),
+    ('a value a frequency', 'a frequency'), (r'~(?<=\d)\s?Mhz\b', ' MHz'), ('Mhz', 'MHz'), ('~talsie_', 'talise_'),
+    ('petalinux (tool chain|installed|project)', r'PetaLinux \1'), ('[Pp]icoscope', 'PicoScope'), ('Uart', 'UART'),
+    ('Click Ok', 'Click OK'), ('ie - it', 'i.e., it'), ('the the', 'the'), ('of of', 'of'), ('PuTTy', 'PuTTY'),
+    ('Petalinux', 'PetaLinux'), ('Petalinux’s', 'PetaLinux’s'),
+]]
+
+
+def fix_typos(t):
+    for pat, rep in TYPOS:
+        t = pat.sub(rep, t)
+    return t
+
+
 
 def k(t):
     """Matching key: no emoji, single spaces, no trailing colon, lower case."""
@@ -43,7 +72,8 @@ SPEC = {
                'the transmit side (dac): handling two consecutive samples in parallel',
                'the receive side (adc): one sample per clock for both channels'],
         'h4': ['key parameters in jesd204', 'parallel sample input explained', 'sequential sample output explained'],
-        'sub': [(r'<li><strong>ADRV9009 W/PCBZ</strong> \(Radio Verse\)Evaluation BoardHigh',
+        'sub': [(r'<strong>transmission \(Tx\) os</strong> samples', '<strong>transmission (Tx)</strong> of samples'),
+                (r'<li><strong>ADRV9009 W/PCBZ</strong> \(Radio Verse\)Evaluation BoardHigh',
                  '<li><strong>ADRV9009 W/PCBZ (Radio Verse) Evaluation Board.</strong> High'),
                 (r'<li>Xilinx ZCU102 FPGA BoardHosts', '<li><strong>Xilinx ZCU102 FPGA Board.</strong> Hosts'),
                 (r'<li><strong>Vivado Design Suite</strong> \(2024\.2 or compatible\)For',
@@ -61,7 +91,8 @@ SPEC = {
                'step-by-step: build the flow graph'],
         'sub': [(r'<p><strong>1\.</strong>Download the Latest ADI Kuiper Linux ImageHead to',
                  '<p><strong>1. Download the Latest ADI Kuiper Linux Image.</strong> Head to'),
-                (r'build\.ymlL</a>ook for', 'build.yml</a>. Look for')],
+                (r'build\.ymlL</a>ook for', 'build.yml</a>. Look for'),
+                (r'<a href="http://Image\.ui"[^>]*>Image\.ui</a>', '<code>Image</code>')],
     },
     'adrv9009-zcu102-petalinux-build': {
         'step': 4,
@@ -74,13 +105,16 @@ SPEC = {
                'what’s the goal?', 'final notes', 'command overview', 'full command example', 'what to expect', 'flashing the sd card'],
         'split_tail': ['Error 1: License Checksum Mismatch'],
         'head_before': [('(a)', 3, '(a) Import the Hardware and Add the ADI Layer'), ('(b)', 3, '(b) Select the Device Tree')],
-        'sub': [(r'which includes:</p>\s*<p>ADRV9009 transceiver chain</p>', 'which includes:</p>'),
+        'sub': [(r'the\.x<code>sa f</code>ile —not the\.x <code>sa f</code>ile itself',
+                 'the <code>.xsa</code> file — not the <code>.xsa</code> file itself'),
+                (r'which includes:</p>\s*<p>ADRV9009 transceiver chain</p>', 'which includes:</p>'),
                 (r'ready:</p>\s*<p>(<strong>Petalinux 2024\.2</strong>[^<]*)</p>\s*<p>(The <strong>custom HDL hardware \(\.xsa\)</strong>[^<]*)</p>',
                  r'ready:</p>\n<ul><li>\1</li><li>\2</li></ul>')],
     },
     'adrv9009-zcu102-signal-tx-rx': {
         'h3': ['adrv9009', 'zcu102', 'jesd204b high-speed data interface'],
         'h4': ['on windows', 'on linux'],
+        'sub': [(r'<h2>2\. Introduction to Hardware Kits</h2>', '<h2>2. Hardware Kits</h2>')],
     },
     'vitis-model-composer-ip-core': {
         'guard': 'story',
@@ -137,12 +171,13 @@ def clean_text(soup):
             t = re.sub(r'([a-z]{2})\.([A-Z][a-z])', r'\1. \2', t)
             t = re.sub(r'(?<![\w.])(\d)\.([A-Z][a-z])', r'\1. \2', t)
             t = re.sub(r'([a-z])([:?!])([A-Z][a-z])', r'\1\2 \3', t)
+            t = fix_typos(t)
         if t != str(s):
             s.replace_with(t)
     for tag in soup.find_all(['img', 'iframe']):
         for a in ('alt', 'title'):
             if tag.get(a):
-                tag[a] = re.sub(r'\s+', ' ', EMOJI.sub('', tag[a])).strip()
+                tag[a] = fix_typos(re.sub(r'\s+', ' ', EMOJI.sub('', tag[a])).strip())
 
 
 def repair_emphasis(soup):
@@ -352,7 +387,7 @@ def normalize(slug, body, spec=None):
         h.string = 'Introduction'
         first.insert_before(h)
     number_sections(soup)
-    out = str(soup)
+    out = re.sub(r'</(strong|b|em)>\s+([:;,.])(?=\s)', r'</\1>\2', str(soup))  # "<b>SDK</b> :" -> "<b>SDK</b>:"
     for pat, rep in spec.get('sub', []):
         out = re.sub(pat, rep, out, flags=re.S)
     return re.sub(r'\n\s*\n+', '\n', out)

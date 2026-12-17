@@ -1,6 +1,6 @@
 {
   "title": "Hardware-in-the-Loop Simulation with MATLAB and Zybo-Z7",
-  "summary": "HIL Simulation: MATLAB to generate signal from Picoscope, digitize it using XADC(Zybo), receive it back from PS RAM, plot, and FFT in MATLAB",
+  "summary": "HIL Simulation: MATLAB to generate signal from PicoScope, digitize it using XADC(Zybo), receive it back from PS RAM, plot, and FFT in MATLAB",
   "date": "2024-12-11",
   "difficulty": "Beginner",
   "duration": "2 hours",
@@ -20,7 +20,7 @@
     ],
     [
       "Hardware",
-      "Digilent Zynq-7000 ARM/FPGA SoC Development Board · Picoscope 2203 · Digilent BNC Oscilloscope x1/x10 Probes (Pair)"
+      "Digilent Zynq-7000 ARM/FPGA SoC Development Board · PicoScope 2203 · Digilent BNC Oscilloscope x1/x10 Probes (Pair)"
     ]
   ],
   "hackster_url": "https://www.hackster.io/saqibsherawan/hardware-in-the-loop-simulation-with-matlab-and-zybo-z7-9aded3",
@@ -29,7 +29,7 @@
       "name": "Hardware components",
       "items": [
         "Digilent Zynq-7000 ARM/FPGA SoC Development Board × 1",
-        "Picoscope 2203 × 1",
+        "PicoScope 2203 × 1",
         "Digilent BNC Oscilloscope x1/x10 Probes (Pair) × 1",
         "Digilent JTAG-HS2 Programming Cable × 1",
         "Jumper wires (generic) × 1"

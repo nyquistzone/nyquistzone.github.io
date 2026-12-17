@@ -21,20 +21,20 @@
 <p><strong>2. Write the Image to the SD Card:</strong> Use a reliable tool to flash the image (this erases the entire card):</p>
 <ul><li><strong>Windows</strong>: Balena Etcher (recommended) or Win32 Disk Imager. Select the.img file → choose your SD card → Flash/Write. Ignore any "validation error" at the end with Etcher—it's often harmless if the write completed.</li><li><strong>Linux/macOS</strong>: Use dd (be <strong>very careful</strong> with the device name!):</li></ul>
 <pre><code>sudo dd if=your-image.img of=/dev/sdX bs=4M status=progress conv=fsync</code></pre>
-<p><strong>3. Customize the Boot Files:</strong> This setup require copying project-specific files from the ADI HDL reference design or project folders.</p>
+<p><strong>3. Customize the Boot Files:</strong> This setup requires copying project-specific files from the ADI HDL reference design or project folders.</p>
 <ul><li>After flashing the base image, the SD card has a FAT32 <strong>BOOT</strong> partition.</li></ul>
 <p>For ADRV9009 on ZCU102, you may need to replace/update:</p>
 <ul><li>BOOT.BIN (FPGA bitstream + FSBL + PMUFW)</li><li>Image (kernel)</li><li>system.dtb (device tree blob)</li></ul>
-<p>BOOT.BIN and system.dtb will be found in BOOT partition in folder zynqmp-zcu102-rev10-adrv9009 while <a href="http://Image.ui" rel="noopener">Image.ui</a> will be found in zynq-common folder copy these files and paste into root of BOOT partition.</p>
+<p>BOOT.BIN and system.dtb will be found in BOOT partition in folder zynqmp-zcu102-rev10-adrv9009 while <code>Image</code> will be found in zynq-common folder copy these files and paste into root of BOOT partition.</p>
 <h2>3. Configure the ZCU102 for SD Boot</h2>
 <ul><li>Power off the ZCU102 with ADRV9009 mounted on HPC1 FMC card.</li><li>Set the boot mode switches (SW6): Typical for SD boot: <strong>1: OFF, 2: OFF, 3: OFF, 4: ON</strong> (check ZCU102 user guide or silkscreen for exact Rev 1.0/1.1 config).</li></ul>
 <figure class="shot"><img alt="Figure 1 : SW6 Configuration" src="img/fig-01.jpeg"/><figcaption><b>Figure 1.</b> SW6 Configuration</figcaption></figure>
 <ul><li>Insert the prepared SD card into the slot (J100).</li></ul>
 <figure class="shot"><img alt="Figure 2 : SD Card Slot" src="img/fig-02.jpeg"/><figcaption><b>Figure 2.</b> SD Card Slot</figcaption></figure>
-<ul><li>Connect UART (micro-USB to J83) for console output (115200 baud, 8N1). I am using PuTTy. If you want to know how to set PuTTy up refer to my below tutotrial Setting Up PuTTy Section: <a href="https://www.hackster.io/saqibsherawan/signal-transmission-and-reception-using-adrv9009-zcu102-b4d7aa#toc-step-9--setting-up-putty-11" rel="noopener">https://www.hackster.io/saqibsherawan/signal-transmission-and-reception-using-adrv9009-zcu102-b4d7aa#toc-step-9--setting-up-putty-11</a></li><li>Connect Power</li><li>Connect Ethernet Cable one side to your ZCU102 other to your host computer</li></ul>
+<ul><li>Connect UART (micro-USB to J83) for console output (115200 baud, 8N1). I am using PuTTY. If you want to know how to set PuTTY up refer to my below tutorial Setting Up PuTTY Section: <a href="https://www.hackster.io/saqibsherawan/signal-transmission-and-reception-using-adrv9009-zcu102-b4d7aa#toc-step-9--setting-up-putty-11" rel="noopener">https://www.hackster.io/saqibsherawan/signal-transmission-and-reception-using-adrv9009-zcu102-b4d7aa#toc-step-9--setting-up-putty-11</a></li><li>Connect Power</li><li>Connect Ethernet Cable one side to your ZCU102 other to your host computer</li></ul>
 <h2>4. Power on and Verify Boot</h2>
 <ul><li>Power up the board.</li><li>Watch the UART console (use PuTTY, minicom, or screen).</li><li>You should see U-Boot messages, then kernel boot, ending at a login prompt (default: root / analog).</li></ul>
-<figure class="shot"><img alt="Figure 3 : Uart Output" src="img/fig-03.png"/><figcaption><b>Figure 3.</b> Uart Output</figcaption></figure>
+<figure class="shot"><img alt="Figure 3 : UART Output" src="img/fig-03.png"/><figcaption><b>Figure 3.</b> UART Output</figcaption></figure>
 <ul><li>LEDs: DONE LED should light up; no red error LEDs as shown in Figure 4.</li></ul>
 <figure class="shot"><img alt="Figure 4: LED Lights" src="img/fig-04.jpeg"/><figcaption><b>Figure 4.</b> LED Lights</figcaption></figure>
 <ul><li>Once logged in, run:</li></ul>
@@ -68,7 +68,7 @@ sudo make install
 cd ../..</code></pre>
 <p><strong><em>Next Install GNU Radio the latest version from the official site. Recommended approach is given below</em></strong></p>
 <h3>Recommended Approach (2026 Context)</h3>
-<ul><li>Use <strong>GNU Radio 3.10 or newer</strong> — gr-iio is fully integrated into mainline GNU Radio since 3.10, so no separate OOT module build is needed in most cases.</li><li>Install via the official <strong>GNU Radio PPA</strong> for Ubuntu (easiest and most up-to-date).</li><li>Build <strong>libiio</strong> from source (recommended by ADI for latest features and compatibility).</li><li>Skip libad9361-iio (it's for AD936x family; ADRV9009 gneric libiio drivers).</li></ul>
+<ul><li>Use <strong>GNU Radio 3.10 or newer</strong> — gr-iio is fully integrated into mainline GNU Radio since 3.10, so no separate OOT module build is needed in most cases.</li><li>Install via the official <strong>GNU Radio PPA</strong> for Ubuntu (easiest and most up-to-date).</li><li>Build <strong>libiio</strong> from source (recommended by ADI for latest features and compatibility).</li><li>Skip libad9361-iio (it's for AD936x family; ADRV9009 generic libiio drivers).</li></ul>
 <h2>6. Configure Static IP Addresses for Direct Ethernet Connection</h2>
 <p>To enable reliable remote access from your host PC to the ZCU102 (for streaming IQ samples via gr-iio / libiio over the network), we'll set up a <strong>point-to-point</strong> Ethernet link using a static IP subnet.</p>
 <p>Common convention for ADI boards</p>
@@ -131,7 +131,7 @@ iio_info -u ip:192.168.2.1</code></pre>
 <figure class="shot"><img alt="Figure 10 : ADRV9009 Detection from Host" src="img/fig-10.png"/><figcaption><b>Figure 10.</b> ADRV9009 Detection from Host</figcaption></figure>
 <div class="box warn"><b>Important</b><p><strong><em>If at any point your connection is lost it is happening because Ubuntu switches back to its default auto IP. Rerun the below command again and Repeat the step</em></strong></p></div>
 <pre><code>sudo nmcli connection modify netplan-enp7s0 ipv4.method manual ipv4.addresses 192.168.2.10/24 ipv4.gateway "" ipv4.dns "" connection.autoconnect yes</code></pre>
-<p>Or at minimum, no "No devices found" error and soit isme device listing.</p>
+<p>Or at minimum, no "No devices found" error and some device listing.</p>
 <p>You can also probe attributes:</p>
 <pre><code>iio_attr -u ip:192.168.2.1 -c adrv9009-phy</code></pre>
 <p>If you see the ADRV9009-phy device and its attributes (gain modes, frequencies, etc.), congratulations — the network link is solid and the transceiver is visible remotely! This is the key prerequisite for GNU Radio flow graphs using the IIO Device Source block with URI ip:192.168.2.1.</p>
