@@ -1,0 +1,85 @@
+{
+ "insights": [
+  {
+   "after": "design",
+   "kind": "insight",
+   "title": "Why converters moved to JESD204B",
+   "html": "<p>A parallel LVDS interface needs a pair of pins per bit per converter, which doesn't scale to four 16-bit converters at hundreds of MS/s. JESD204B serialises the samples onto a few multi-gigabit lanes with 8b/10b encoding: far fewer pins, but you inherit a link to bring up. The lanes first synchronise (code-group sync), then align (ILAS), and in Subclass 1 a shared <b>SYSREF</b> pulse gives deterministic latency. Most \"no data\" problems on these boards are a link stuck in one of those stages.</p>"
+  },
+  {
+   "after": "step-10-configuration-one-results",
+   "kind": "pitfall",
+   "title": "Protect the analyser and the receiver",
+   "html": "<p>Before connecting a transmitter straight to an instrument, check the instrument's maximum input power and the TX output level. An inline attenuator (10–30 dB) is cheap insurance. The same applies to a TX→RX loopback cable: without attenuation the transmitter can saturate the receiver, and clipped samples make every later measurement meaningless.</p>"
+  },
+  {
+   "after": "step-11-configuration-two-results",
+   "kind": "insight",
+   "title": "Reading a constant frequency offset in a loopback",
+   "html": "<p>When TX and RX share one LO, any LO error cancels: a tone sent at +x MHz from the LO comes back at +x MHz in baseband. So a received offset that stays the same at every LO setting points to something digital rather than the LO. Check what baseband tone the TX is actually sending (DDS or DMA data) and any NCO setting in the RX chain before suspecting the hardware.</p>"
+  }
+ ],
+ "quizzes": [
+  {
+   "after": "end",
+   "title": "Final quiz: ADRV9009 TX and RX",
+   "questions": [
+    {
+     "q": "What carries samples between the ADRV9009 and the ZCU102's FPGA?",
+     "options": [
+      "JESD204B serial lanes on the FPGA's multi-gigabit transceivers",
+      "A parallel LVDS bus",
+      "The PS Ethernet MAC",
+      "SPI"
+     ],
+     "explain": "SPI only configures the transceiver. The sample data goes over high-speed JESD204B lanes through the FMC connector.",
+     "answer": 0
+    },
+    {
+     "q": "What does the exported <code>.xsa</code> file give Vitis?",
+     "options": [
+      "The compiled no-OS application",
+      "The bitstream, PS configuration and address map",
+      "Only the bitstream",
+      "The Linux device tree"
+     ],
+     "explain": "The XSA is the hardware hand-off: software tools read the address map and PS settings from it to generate drivers and boot code.",
+     "answer": 1
+    },
+    {
+     "q": "In configuration one, why are the received samples printed at the end meaningless?",
+     "options": [
+      "Nothing is connected to the RX input",
+      "The DMA isn't enabled",
+      "The UART is too slow",
+      "The LO is off"
+     ],
+     "explain": "With no input, the RX chain digitises noise and whatever was in the buffer. Configuration two loops TX1 into RX1 to give it a real signal.",
+     "answer": 0
+    },
+    {
+     "q": "In a TX→RX loopback that shares one LO, what cancels out?",
+     "options": [
+      "Any LO frequency error",
+      "DAC quantisation noise",
+      "Cable loss",
+      "The DC offset of the ADC"
+     ],
+     "explain": "Up-conversion and down-conversion use the same oscillator, so its error appears with opposite sign on each and drops out.",
+     "answer": 0
+    },
+    {
+     "q": "Roughly what RF range does the ADRV9009 tune over?",
+     "options": [
+      "DC to 1 GHz",
+      "2.4 GHz only",
+      "75 MHz to 6 GHz",
+      "10 MHz to 3 GHz"
+     ],
+     "explain": "That's why the tutorial asks for an analyser that reaches 6 GHz.",
+     "answer": 2
+    }
+   ]
+  }
+ ]
+}

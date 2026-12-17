@@ -69,6 +69,60 @@ def process_body(raw):
     return str(soup), toc
 
 
+INSIGHT_LABEL = {'insight': "Engineer's insight", 'pitfall': 'Common pitfall', 'industry': 'In industry',
+                 'rule': 'Rule of thumb'}
+
+
+def quiz_html(slug, n, qz):
+    qs = ''.join(
+        f'<li class="quiz-q" data-answer="{q["answer"]}"><p class="q">{q["q"]}</p><div class="opts">'
+        + ''.join(f'<button type="button" class="opt" data-i="{i}"><span class="key">{"ABCDE"[i]}</span><span>{o}</span></button>'
+                  for i, o in enumerate(q['options']))
+        + f'</div><div class="explain" hidden>{q["explain"]}</div></li>' for q in qz['questions'])
+    return (f'<section class="quiz" id="quiz-{n}" data-quiz="{slug}:{n}" data-total="{len(qz["questions"])}">'
+            f'<div class="quiz-head"><span class="quiz-tag">Quiz</span><div class="quiz-title">{html.escape(qz["title"])}</div>'
+            f'<span class="quiz-count">{len(qz["questions"])} questions</span></div><ol class="quiz-qs">{qs}</ol>'
+            f'<div class="quiz-foot"><span class="quiz-result">Pick an answer to see the explanation.</span>'
+            f'<button type="button" class="quiz-reset" hidden>Try again</button></div></section>')
+
+
+def insight_html(it):
+    kind = it.get('kind', 'insight')
+    return (f'<aside class="insight {kind}"><div class="insight-label">{INSIGHT_LABEL[kind]}</div>'
+            f'<div class="insight-title">{it["title"]}</div>{it["html"]}</aside>')
+
+
+def place(soup, slug, after, frag_html):
+    """Inserts frag_html at the end of the section that starts with heading id `after` ('end' = end of body)."""
+    frag = BeautifulSoup(frag_html, 'html.parser')
+    if after == 'end':
+        soup.append(frag)
+        return
+    h = soup.find(id=after)
+    if not h or h.name not in ('h2', 'h3'):
+        sys.exit(f'{slug}/extras.json: no h2/h3 with id "{after}"')
+    stop = ('h2',) if h.name == 'h2' else ('h2', 'h3')
+    nxt = h.find_next(lambda t: t.name in stop)
+    if nxt:
+        nxt.insert_before(frag)
+    else:
+        soup.append(frag)
+
+
+def add_extras(body, slug, extras, toc):
+    """Adds insight boxes and quizzes from extras.json; returns the new body and quiz count."""
+    soup = BeautifulSoup(body, 'html.parser')
+    for it in extras.get('insights', []):
+        place(soup, slug, it['after'], insight_html(it))
+    nq = 0
+    for n, qz in enumerate(extras.get('quizzes', []), 1):
+        place(soup, slug, qz['after'], quiz_html(slug, n, qz))
+        nq += len(qz['questions'])
+        if qz['after'] == 'end':
+            toc.append({'level': 2, 'id': f'quiz-{n}', 'text': qz['title']})
+    return str(soup), nq
+
+
 def load_tutorials():
     tuts = []
     for d in sorted((C / 'tutorials').iterdir()):
@@ -87,6 +141,9 @@ def load_tutorials():
                 sys.exit(f'{d.name}: attachment missing: files/{a["file"]}')
             if f.suffix.lower() in TEXT_EXT and f.stat().st_size < 80_000:
                 a['preview'] = f.read_text(errors='replace')
+        ex = d / 'extras.json'
+        m['extras'] = json.loads(ex.read_text()) if ex.exists() else {}
+        m['quiz_count'] = sum(len(q['questions']) for q in m['extras'].get('quizzes', []))
         tuts.append(m)
     tuts.sort(key=lambda t: t['date'], reverse=True)
     return tuts
@@ -129,10 +186,13 @@ def build():
     platforms = [{'id': p, 'name': PLAT[p]} for p in used]
 
     write('index.html', 'index.html', nav='tutorials', tutorials=tuts, platforms=platforms, series=series,
-          page=page('index.html', '', f'{site["author"]} · FPGA, RFSoC & SDR tutorials', site['tagline']))
+          quiz_total=sum(t['quiz_count'] for t in tuts),
+          page=page('index.html', '', f'{site["brand"]} · FPGA & RFSoC tutorials', site['tagline']))
 
     for t in tuts:
         body, toc = process_body((t['dir'] / 'body.html').read_text())
+        if t['extras']:
+            body, _ = add_extras(body, t['slug'], t['extras'], toc)
         if t.get('attachments') or t.get('repos'):
             toc.append({'level': 2, 'id': 'code', 'text': 'Code and files'})
         prev = nxt = None
@@ -147,14 +207,14 @@ def build():
             if (t['dir'] / sub).exists():
                 shutil.copytree(t['dir'] / sub, OUT / dest / sub)
         write(dest + 'index.html', 'tutorial.html', t=t, body=body, toc=toc, series=series, prev=prev, next=nxt,
-              page=page(dest, dest, f'{t["title"]} · {site["author"]}', t['summary'],
+              page=page(dest, dest, f'{t["title"]} · {site["brand"]}', t['summary'],
                         image=BASE + dest + t['cover'], og_type='article', og_title=t['title']))
 
     series_parts = [by_slug[p['slug']] for p in series['parts'] if p.get('slug')]
     write('series/rfsoc/index.html', 'series.html', nav='series', series=series, parts=series_parts,
-          page=page('series/rfsoc/', 'series/rfsoc/', f'{series["title"]} · {site["author"]}', series['lead']))
+          page=page('series/rfsoc/', 'series/rfsoc/', f'{series["title"]} · {site["brand"]}', series['lead']))
     write('about/index.html', 'page.html', nav='about', heading='About', body=(C / 'pages' / 'about.html').read_text(),
-          page=page('about/', 'about/', f'About · {site["author"]}', site['author_blurb']))
+          page=page('about/', 'about/', f'About · {site["brand"]}', site['author_blurb']))
     write('404.html', 'page.html', root='/', heading='Page not found',
           body='<p>That page doesn\'t exist. <a href="/">Go to the tutorials</a>.</p>',
           page=page('404.html', '404.html', 'Page not found', 'Page not found'))

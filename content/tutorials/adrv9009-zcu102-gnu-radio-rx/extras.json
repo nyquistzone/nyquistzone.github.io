@@ -1,0 +1,85 @@
+{
+ "insights": [
+  {
+   "after": "end",
+   "kind": "rule",
+   "title": "How fast can you stream IQ over Gigabit Ethernet?",
+   "html": "<p>Gigabit Ethernet carries about 940 Mb/s of payload. One complex sample of two 16-bit values is 32 bits, so continuous streaming tops out near <b>29 MS/s</b>, and less with two channels. Above that, capture bursts into a buffer on the board, decimate on the board, or process locally.</p>"
+  },
+  {
+   "after": "end",
+   "kind": "insight",
+   "title": "Scale the samples to full scale",
+   "html": "<p>The IIO source delivers raw 16-bit integers. Setting the <i>scale</i> of each Short to Float block to 1/32768 maps them to ±1.0 full scale, so a plot's amplitude reads directly in dBFS and later blocks (filters, AGC, demodulators) see sensible levels.</p>"
+  },
+  {
+   "after": "end",
+   "kind": "pitfall",
+   "title": "Static IP lost after a few minutes?",
+   "html": "<p>NetworkManager re-applies the interface's default DHCP profile. Make the static setting part of a saved connection (<code>nmcli connection modify &lt;name&gt; ipv4.method manual ipv4.addresses 192.168.2.10/24</code>) so it survives reconnects and reboots.</p>"
+  }
+ ],
+ "quizzes": [
+  {
+   "after": "end",
+   "title": "Final quiz: GNU Radio receiver",
+   "questions": [
+    {
+     "q": "What does GNU Radio's IIO Device Source talk to?",
+     "options": [
+      "The ADRV9009 over USB",
+      "The FPGA bitstream directly",
+      "PuTTY",
+      "libiio, locally or over the network to the board's IIO daemon"
+     ],
+     "explain": "With the URI <code>ip:192.168.2.1</code>, libiio on the host reaches the IIO daemon on the board, which serves the ADRV9009 buffers.",
+     "answer": 3
+    },
+    {
+     "q": "Why use static IP addresses on a direct PC-to-board cable?",
+     "options": [
+      "Static IPs are faster than DHCP",
+      "There is no DHCP server on a point-to-point link",
+      "libiio only supports IPv6",
+      "Kuiper disables DHCP"
+     ],
+     "explain": "Without a router nothing hands out addresses, so both ends need addresses in the same subnet.",
+     "answer": 1
+    },
+    {
+     "q": "Which file on the BOOT partition holds the FPGA bitstream?",
+     "options": [
+      "<code>BOOT.BIN</code>",
+      "<code>Image</code>",
+      "<code>system.dtb</code>",
+      "<code>uEnv.txt</code>"
+     ],
+     "explain": "BOOT.BIN packs the first-stage boot loader, PMU firmware, bitstream and U-Boot. Image is the kernel; system.dtb describes the hardware to it.",
+     "answer": 0
+    },
+    {
+     "q": "About what continuous IQ rate (16-bit I + 16-bit Q) can Gigabit Ethernet carry?",
+     "options": [
+      "About 125 MS/s",
+      "About 29 MS/s",
+      "About 250 MS/s",
+      "About 1 MS/s"
+     ],
+     "explain": "940 Mb/s ÷ 32 bits per complex sample ≈ 29 MS/s.",
+     "answer": 1
+    },
+    {
+     "q": "What is the ADRV9009's maximum receive bandwidth?",
+     "options": [
+      "Up to 20 MHz",
+      "Up to 1 GHz",
+      "Up to 6 GHz",
+      "Up to 200 MHz"
+     ],
+     "explain": "That is the instantaneous bandwidth around the LO. 6 GHz is the top of the tuning range, not the bandwidth.",
+     "answer": 3
+    }
+   ]
+  }
+ ]
+}

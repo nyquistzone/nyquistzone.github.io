@@ -1,0 +1,130 @@
+{
+ "insights": [
+  {
+   "after": "xadc-channels",
+   "kind": "pitfall",
+   "title": "Know the XADC input range before connecting a generator",
+   "html": "<p>The XADC itself measures a <b>1 V</b> range: 0–1 V unipolar, or ±0.5 V bipolar. Check your board's analog front end: if the inputs aren't scaled down, anything above 1 V simply clips, and exceeding the pin's absolute maximum can damage the device. Set the generator's amplitude and offset with this in mind.</p>"
+  },
+  {
+   "after": "sampling-rates",
+   "kind": "rule",
+   "title": "Pick the clocks backwards from the sample rate",
+   "html": "<p>One conversion takes 26 ADCCLK cycles, so ADCCLK = 26 × <i>f</i><sub>s</sub>. Then choose DCLK = divider × ADCCLK. For 1 MS/s: ADCCLK = 26 MHz, which is why the design runs DCLK at 104 MHz with a divider of 4.</p>"
+  },
+  {
+   "after": "bandwidth-and-input-limitations",
+   "kind": "insight",
+   "title": "With no anti-alias filter, everything above fs/2 folds back",
+   "html": "<p>The Zybo's Pmod JA filter capacitors aren't fitted, so nothing stops high frequencies. At 1 MS/s a 600 kHz input appears at 1000 − 600 = <b>400 kHz</b>, indistinguishable from a real 400 kHz tone. Keep test signals below 500 kHz, or fit the capacitors.</p>"
+  },
+  {
+   "after": "hardware-design",
+   "kind": "industry",
+   "title": "Every streaming source needs a packetiser before DMA",
+   "html": "<p>ADCs and sensors produce endless streams, but AXI DMA thinks in packets ended by TLAST. The counter-based TLAST generator built here is the standard answer. You will meet the same block in front of every DMA in an RFSoC or SDR design, often with the length set by software as it is here.</p>"
+  }
+ ],
+ "quizzes": [
+  {
+   "after": "sampling-rates",
+   "title": "Check: XADC timing",
+   "questions": [
+    {
+     "q": "In continuous mode a conversion takes 26 ADCCLK cycles. What ADCCLK gives 1 MS/s?",
+     "options": [
+      "26 MHz",
+      "1 MHz",
+      "104 MHz",
+      "13 MHz"
+     ],
+     "explain": "26 cycles × 1 MS/s = 26 MHz.",
+     "answer": 0
+    },
+    {
+     "q": "DCLK is 100 MHz and the divider is 4. What is the sample rate?",
+     "options": [
+      "About 962 kS/s",
+      "1 MS/s",
+      "25 MS/s",
+      "250 kS/s"
+     ],
+     "explain": "ADCCLK = 100/4 = 25 MHz; 25 MHz ÷ 26 ≈ 961.5 kS/s. That is why the design uses 104 MHz.",
+     "answer": 0
+    },
+    {
+     "q": "Averaging over 16 samples is enabled. Where does the extra precision appear?",
+     "options": [
+      "In a separate averaging register",
+      "In the 4 extra LSBs of the 16-bit result",
+      "The ADC becomes 16-bit at 1 MS/s",
+      "Nowhere; averaging only reduces the rate"
+     ],
+     "explain": "Normally those 4 LSBs are ignored for 12-bit results. With averaging they carry real information.",
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "after": "end",
+   "title": "Final quiz: XADC to MATLAB",
+   "questions": [
+    {
+     "q": "Why does the design need a custom IP between the XADC and AXI DMA?",
+     "options": [
+      "The XADC outputs 12 bits but DMA needs 32",
+      "The DMA needs TLAST to end a transfer, and the XADC stream has none",
+      "The DMA can't run at 104 MHz",
+      "The XADC has no AXI interface"
+     ],
+     "explain": "The custom IP counts samples and asserts TLAST on the last one, so each button press produces one complete packet.",
+     "answer": 1
+    },
+    {
+     "q": "Through which PS port does the DMA write samples to DDR?",
+     "options": [
+      "S_AXI_HP0",
+      "M_AXI_GP0",
+      "EMIO",
+      "The UART"
+     ],
+     "explain": "The high-performance slave ports give PL masters direct access to DDR. GP0 is used for control registers.",
+     "answer": 0
+    },
+    {
+     "q": "On the Zynq-7000, what is the GPIO number of EMIO bit 0?",
+     "options": [
+      "0",
+      "54",
+      "32",
+      "78"
+     ],
+     "explain": "MIO pins use GPIO 0–53, so EMIO starts at 54. (On Zynq UltraScale+ it starts at 78.)",
+     "answer": 1
+    },
+    {
+     "q": "Up to what input frequency are the auxiliary channels guaranteed to reach full resolution?",
+     "options": [
+      "500 kHz",
+      "250 kHz",
+      "1 MHz",
+      "26 MHz"
+     ],
+     "explain": "Even when sampled at 1 MS/s, the VAUX inputs are specified for 250 kHz of full-resolution bandwidth.",
+     "answer": 1
+    },
+    {
+     "q": "At 1 MS/s with no anti-alias filter, a 600 kHz input appears at…",
+     "options": [
+      "600 kHz",
+      "1.6 MHz",
+      "400 kHz",
+      "200 kHz"
+     ],
+     "explain": "It folds about <i>f</i><sub>s</sub>/2: 1000 − 600 = 400 kHz.",
+     "answer": 2
+    }
+   ]
+  }
+ ]
+}

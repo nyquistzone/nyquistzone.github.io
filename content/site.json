@@ -1,9 +1,11 @@
 {
-  "name": "Saqib Awan · FPGA, RFSoC & SDR tutorials",
   "author": "Saqib Awan",
-  "base_url": "https://saqib-rgb.github.io/",
+  "brand": "NyquistZone",
+  "name": "NyquistZone · FPGA & RFSoC tutorials",
+  "motto": "FPGA & RFSoC, from first tone to radar",
+  "base_url": "https://nyquistzone.github.io/",
   "default_image": "assets/og-default.png",
-  "tagline": "Step-by-step guides for Zynq, Zynq UltraScale+ RFSoC and ADRV9009 designs, from first principles to measurements on the bench. Vivado, Vitis, PetaLinux, MATLAB and GNU Radio.",
+  "tagline": "Hands-on tutorials for engineers learning FPGAs and RFSoCs: theory first, every Vivado and Vitis step, then measurements on real hardware. With quizzes and engineering insights in every lesson.",
   "author_blurb": "Hardware engineer working with FPGAs, RFSoCs and software-defined radio. Every tutorial here comes from a design I built and ran on real hardware.",
   "links": [
     {
@@ -11,8 +13,12 @@
       "url": "https://www.hackster.io/saqibsherawan"
     },
     {
-      "name": "Upwork",
-      "url": "https://www.upwork.com/freelancers/~012cff8056c684a7f5"
+      "name": "Email",
+      "url": "mailto:saqibsherawan@gmail.com"
+    },
+    {
+      "name": "WhatsApp",
+      "url": "https://wa.me/923205991994"
     }
   ],
   "platforms": [

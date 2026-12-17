@@ -1,0 +1,102 @@
+{
+ "insights": [
+  {
+   "after": "5-building-the-linux-image-with-custom-hardware",
+   "kind": "insight",
+   "title": "How the device-tree layers stack",
+   "html": "<p><code>pl.dtsi</code> is generated from the XSA. ADI's <code>pl-delete-nodes…dtsi</code> removes the generated nodes it knows are wrong, and your <code>system-user.dtsi</code> is applied last, so it wins. <code>/delete-node/</code> plus a hand-written node is the clean way to replace anything the generator got wrong, without editing generated files that are overwritten on every build.</p>"
+  },
+  {
+   "after": "5-building-the-linux-image-with-custom-hardware",
+   "kind": "pitfall",
+   "title": "KERNEL_VERSION_SANITY_SKIP hides the message, not the mismatch",
+   "html": "<p>It's fine for getting a reference build through. But if the recipe's version and the real kernel differ, kernel modules built against the wrong headers may refuse to load later. Note the work-around in your project README so the next person knows why it is there.</p>"
+  },
+  {
+   "after": "6-packaging-the-boot-binary-boot-bin",
+   "kind": "insight",
+   "title": "The ZynqMP boot chain in one line",
+   "html": "<p>BootROM → FSBL (sets up clocks and DDR, loads the bitstream) → PMU firmware → ARM Trusted Firmware → U-Boot → Linux. For ZynqMP, <code>petalinux-package --boot</code> adds the PMU firmware and ATF automatically, which is why the command lists only the FSBL, bitstream and U-Boot.</p>"
+  },
+  {
+   "after": "7-packaging-the-sd-card-image",
+   "kind": "rule",
+   "title": "EXT4 for development, initramfs for the field",
+   "html": "<p>An EXT4 root filesystem on the SD card keeps every change across reboots, which is what you want while developing. An initramfs runs from RAM and comes back clean on every boot, which is what a deployed unit usually wants.</p>"
+  }
+ ],
+ "quizzes": [
+  {
+   "after": "end",
+   "title": "Final quiz: PetaLinux for a custom design",
+   "questions": [
+    {
+     "q": "Why let the first build fail on purpose?",
+     "options": [
+      "It downloads the meta-adi layer",
+      "It resets the license checksums",
+      "It creates BOOT.BIN",
+      "It generates <code>pl.dtsi</code> from the XSA so you can see which nodes to fix"
+     ],
+     "explain": "You can only delete and replace generated nodes once you know what the generator produced.",
+     "answer": 3
+    },
+    {
+     "q": "What do you pass to <code>petalinux-config --get-hw-description</code>?",
+     "options": [
+      "The .xsa file itself",
+      "The bitstream",
+      "The folder that contains the .xsa",
+      "The Vivado project file"
+     ],
+     "explain": "Pointing at the file instead of its folder causes the SDT error of the newer PetaLinux flow.",
+     "answer": 2
+    },
+    {
+     "q": "Where do your corrected device-tree nodes go?",
+     "options": [
+      "<code>pl.dtsi</code>",
+      "<code>system-user.dtsi</code>",
+      "<code>system-conf.dtsi</code>",
+      "<code>petalinuxbsp.conf</code>"
+     ],
+     "explain": "Generated files are rewritten on every build. system-user.dtsi is applied last and is yours to edit.",
+     "answer": 1
+    },
+    {
+     "q": "The build stops with LIC_FILES_CHKSUM does not match. What is the fix?",
+     "options": [
+      "Delete the LICENSE file",
+      "Set KERNEL_VERSION_SANITY_SKIP",
+      "Put the new md5 from the error into the recipe",
+      "Re-run petalinux-config"
+     ],
+     "explain": "The licence text changed upstream while the recipe still holds the old checksum.",
+     "answer": 2
+    },
+    {
+     "q": "What does the FSBL do?",
+     "options": [
+      "Runs the Linux kernel",
+      "Sets up the PS clocks and DDR, loads the bitstream and starts the next boot stage",
+      "Mounts the root filesystem",
+      "Programs the ADRV9009 over SPI"
+     ],
+     "explain": "It is the first code from the boot medium; everything after it, including U-Boot, depends on DDR being ready.",
+     "answer": 1
+    },
+    {
+     "q": "Why choose an EXT4 root filesystem on the SD card?",
+     "options": [
+      "It boots faster than initramfs",
+      "It's required by the IIO drivers",
+      "It makes BOOT.BIN smaller",
+      "Changes persist across power cycles"
+     ],
+     "explain": "An initramfs lives in RAM and is rebuilt on every boot.",
+     "answer": 3
+    }
+   ]
+  }
+ ]
+}

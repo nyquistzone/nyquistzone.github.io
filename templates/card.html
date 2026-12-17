@@ -4,6 +4,6 @@
     <div class="chips">{% if t.series %}<span class="chip accent">RFSoC series · Part {{ t.series.part }}</span>{% endif %}{% for p in t.platform_names %}<span class="chip">{{ p }}</span>{% endfor %}</div>
     <h3>{{ t.title }}</h3>
     <p>{{ t.summary }}</p>
-    <div class="foot"><span>{{ t.difficulty }}{% if t.duration %} · {{ t.duration }}{% endif %}</span><span>{{ t.date_human }}</span></div>
+    <div class="foot"><span>{{ t.difficulty }}{% if t.duration %} · {{ t.duration }}{% endif %}{% if t.quiz_count %} · <span class="quizchip" data-slug="{{ t.slug }}" data-quizzes="{{ t.extras.quizzes|length }}">{{ t.quiz_count }}-question quiz</span>{% endif %}</span><span>{{ t.date_human }}</span></div>
   </div>
 </a>

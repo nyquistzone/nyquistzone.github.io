@@ -1,0 +1,74 @@
+{
+ "insights": [
+  {
+   "after": "environment-setup",
+   "kind": "insight",
+   "title": "What makes it \"hardware in the loop\"",
+   "html": "<p>The real hardware, here the Zybo's ADC and DMA chain, sits inside a loop driven by MATLAB. The same script generates the stimulus, captures the response and analyses it. A test becomes a repeatable script rather than a sequence of manual clicks, which is what lets you sweep amplitudes and frequencies, or rerun a regression after every hardware change.</p>"
+  },
+  {
+   "after": "adding-functionality-to-our-front-end",
+   "kind": "pitfall",
+   "title": "Release the serial port when the app closes",
+   "html": "<p>A <code>serialport</code> object holds the COM port until it is deleted. Keep it as an app property and delete it in the figure's <code>CloseRequestFcn</code>; otherwise the port stays locked and the next run fails until MATLAB restarts.</p>"
+  },
+  {
+   "after": "how-to-define-properties",
+   "kind": "rule",
+   "title": "Window before the FFT",
+   "html": "<p>Unless the capture holds an exact whole number of signal cycles, a tone spreads across neighbouring FFT bins. Multiply the samples by a window (for example <code>hann(N)</code>) before <code>fft</code>. Bin spacing is <i>f</i><sub>s</sub>/<i>N</i>: 1000 samples at 1 MS/s gives 1 kHz bins.</p>"
+  }
+ ],
+ "quizzes": [
+  {
+   "after": "end",
+   "title": "Final quiz: MATLAB hardware in the loop",
+   "questions": [
+    {
+     "q": "What replaced PuTTY for receiving samples in this version?",
+     "options": [
+      "The PicoScope SDK",
+      "A UDP socket",
+      "Vitis's serial terminal",
+      "MATLAB's own serial communication"
+     ],
+     "explain": "Reading the serial port from MATLAB removes the copy-paste step between capture and analysis.",
+     "answer": 3
+    },
+    {
+     "q": "Why are some variables declared as <code>app.*</code> properties?",
+     "options": [
+      "MATLAB requires it for numeric arrays",
+      "So every callback in the app can share them",
+      "It makes them run faster",
+      "App Designer can't use local variables"
+     ],
+     "explain": "Properties live as long as the app, so one button can configure the scope and another can read the data it set up.",
+     "answer": 1
+    },
+    {
+     "q": "What lets MATLAB set the PicoScope's signal generator directly?",
+     "options": [
+      "The XADC Wizard",
+      "PuTTY logging",
+      "Simulink Coder",
+      "The PicoScope Support Toolbox and its instrument driver"
+     ],
+     "explain": "Both install from MATLAB Add-Ons; the PicoScope SDK provides the underlying driver.",
+     "answer": 3
+    },
+    {
+     "q": "You capture 1000 samples at 1 MS/s. What is the FFT bin spacing?",
+     "options": [
+      "1 MHz",
+      "100 Hz",
+      "1 kHz",
+      "500 kHz"
+     ],
+     "explain": "Δ<i>f</i> = <i>f</i><sub>s</sub>/<i>N</i> = 1 MHz/1000 = 1 kHz.",
+     "answer": 2
+    }
+   ]
+  }
+ ]
+}

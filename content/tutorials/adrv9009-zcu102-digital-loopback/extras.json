@@ -1,0 +1,130 @@
+{
+ "insights": [
+  {
+   "after": "6-understanding-adc-dac-internal-loopback-data-handling-jesd",
+   "kind": "rule",
+   "title": "Throughput must balance, not bus widths",
+   "html": "<p>Bits per clock × clock rate is what has to match. RX delivers 64 bits per clock at <i>f</i>; TX takes 128 bits per clock at <i>f</i>/2. Both are 64·<i>f</i> bits per second. Check this equality whenever you join two streaming domains. If the consumer is even slightly faster, the buffer between them eventually runs dry.</p>"
+  },
+  {
+   "after": "7-modification-of-design-for-adc-dac-internal-loopback",
+   "kind": "pitfall",
+   "title": "Tying write and read enables to 1",
+   "html": "<p>It works here because both sides stream continuously and their clocks come from the same clock chip, so the rates are locked. If the clocks were independent, a FIFO with both enables tied high would eventually overflow or underflow. General designs gate the write with the source's valid signal and the read with the FIFO's empty or almost-empty flag.</p>"
+  },
+  {
+   "after": "9-settiing-up-the-hardware",
+   "kind": "rule",
+   "title": "Where to put your test tone",
+   "html": "<p>The receiver covers LO ± half the bandwidth: with a 2 GHz LO and 200 MHz bandwidth, 1.9–2.1 GHz. Keep the tone tens of MHz away from the LO. Right at the LO sit the DC-offset and LO-leakage corrections, and close in is where the HB3 spur appears.</p>"
+  },
+  {
+   "after": "conclusion",
+   "kind": "industry",
+   "title": "From loopback to a real product",
+   "html": "<p>An RX → buffer → TX path with processing in the middle is a \"bump-in-the-wire\" platform. Insert a delay and you have the core of a radar target simulator. Add a FIR and you have a channel emulator. Add detection and modulation and you have a repeater. The JESD, clocking and data-ordering work in this tutorial is exactly what those systems need underneath.</p>"
+  }
+ ],
+ "quizzes": [
+  {
+   "after": "6-understanding-adc-dac-internal-loopback-data-handling-jesd",
+   "title": "Check: data rates and JESD",
+   "questions": [
+    {
+     "q": "RX gives 64 bits per clock at <i>f</i>. TX accepts 128 bits per clock. What TX clock gives equal throughput?",
+     "options": [
+      "2<i>f</i>",
+      "<i>f</i>",
+      "<i>f</i>/4",
+      "<i>f</i>/2"
+     ],
+     "explain": "64·<i>f</i> = 128·<i>f</i><sub>TX</sub>, so <i>f</i><sub>TX</sub> = <i>f</i>/2.",
+     "answer": 3
+    },
+    {
+     "q": "In JESD204, what does the parameter <b>L</b> count?",
+     "options": [
+      "Converters per device",
+      "Samples per frame",
+      "Frames per multiframe",
+      "Serial lanes per link"
+     ],
+     "explain": "M counts converters, S samples per converter per frame, and F octets per frame.",
+     "answer": 3
+    },
+    {
+     "q": "Why put a FIFO between the RX and TX paths?",
+     "options": [
+      "It collects samples for the wider TX word and safely crosses the clock domains",
+      "It removes the HB3 spur",
+      "It converts JESD lanes to AXI",
+      "It adds the DMA interrupt"
+     ],
+     "explain": "One block solves both problems: buffering for the 64→128-bit width change, and clock-domain crossing from the RX clock to the TX clock.",
+     "answer": 0
+    }
+   ]
+  },
+  {
+   "after": "end",
+   "title": "Final quiz: digital loopback",
+   "questions": [
+    {
+     "q": "Where is the receive data tapped for the loopback?",
+     "options": [
+      "The JESD RX core output",
+      "The AXI ADC DMA output",
+      "<code>packed_fifo_wr_data</code> of util_adrv9009_rx_cpack",
+      "The DDR controller"
+     ],
+     "explain": "After cpack the samples are packed and aligned, one complex sample per channel per clock: the natural point to fork them off.",
+     "answer": 2
+    },
+    {
+     "q": "The FIFO joins two 64-bit words into one 128-bit word. Where does the first-written word land?",
+     "options": [
+      "In the least significant bits",
+      "It alternates every word",
+      "In the most significant bits, so the halves must be swapped",
+      "It depends on the clock ratio"
+     ],
+     "explain": "TX expects the opposite order. Two slices and a concat swap the halves; skipping that produces spurs at the output.",
+     "answer": 2
+    },
+    {
+     "q": "Which blocks were removed from the TX side?",
+     "options": [
+      "The JESD TX core",
+      "util_adrv9009_tx_unpack",
+      "The TX DMA and the data-offload block",
+      "The TX transport-layer core"
+     ],
+     "explain": "The loopback feeds unpack directly, so the memory-based TX source is no longer needed.",
+     "answer": 2
+    },
+    {
+     "q": "The LO is 2 GHz and the RX bandwidth is 200 MHz. Which input frequency can you use?",
+     "options": [
+      "2.5 GHz",
+      "2.04 GHz",
+      "1.5 GHz",
+      "200 MHz"
+     ],
+     "explain": "The usable band is about 1.9–2.1 GHz. The tutorial uses 2.04 GHz.",
+     "answer": 1
+    },
+    {
+     "q": "An HB3 spur shows up at the output. What does the tutorial recommend?",
+     "options": [
+      "Raise the LO by 1 GHz",
+      "Move the input further from the LO so the FIR filter attenuates the spur",
+      "Swap the FIFO halves again",
+      "Lower the JESD lane rate"
+     ],
+     "explain": "Low IF values put the spur where the filter's roll-off can't suppress it.",
+     "answer": 1
+    }
+   ]
+  }
+ ]
+}

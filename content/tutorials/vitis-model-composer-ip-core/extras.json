@@ -1,0 +1,136 @@
+{
+ "insights": [
+  {
+   "after": "envelope-detection",
+   "kind": "insight",
+   "title": "Why squaring finds a pulse of unknown frequency",
+   "html": "<p>Squaring a tone gives (<i>A</i>·cos ω<i>t</i>)² = <i>A</i>²/2 + <i>A</i>²/2·cos 2ω<i>t</i>. A low-pass filter keeps the <i>A</i>²/2 term, which depends on the pulse's power and not on its frequency. That is why the same detector works for any part of the chirp.</p>"
+  },
+  {
+   "after": "gateway-in-out",
+   "kind": "insight",
+   "title": "Gateway In is where doubles become hardware",
+   "html": "<p>Simulink works in floating point; the FPGA doesn't. Gateway In sets the fixed-point type, meaning word length and fraction bits, that everything downstream inherits. Size it to cover the input's range with margin, and choose saturate rather than wrap on overflow wherever a wrapped value would look like a huge false detection.</p>"
+  },
+  {
+   "after": "decimation",
+   "kind": "rule",
+   "title": "Filter first, then downsample",
+   "html": "<p>Before keeping one sample in <i>M</i>, the low-pass cutoff must be below <i>f</i><sub>s</sub>/(2<i>M</i>), or noise from the discarded band aliases into the band you keep. That's why a Digital FIR always sits in front of the Downsample block.</p>"
+  },
+  {
+   "after": "final-block-diagram",
+   "kind": "industry",
+   "title": "From a fixed threshold to CFAR",
+   "html": "<p>Radars rarely use a fixed threshold. A <b>CFAR</b> (constant false alarm rate) detector estimates the noise level from neighbouring cells and scales the threshold with it, so false alarms stay constant as interference rises and falls. It is the natural next step for this design.</p>"
+  },
+  {
+   "after": "final-result-model-composer-flow",
+   "kind": "pitfall",
+   "title": "Re-check timing in the full design",
+   "html": "<p>Model Composer's analysis times the IP on its own. In a full Vivado design, placement, routing and clocking change, so run timing again after integration before trusting the numbers.</p>"
+  }
+ ],
+ "quizzes": [
+  {
+   "after": "envelope-detection",
+   "title": "Check: envelope detection",
+   "questions": [
+    {
+     "q": "Why square the signal before low-pass filtering?",
+     "options": [
+      "It removes the noise",
+      "It doubles the sample rate",
+      "It converts the signal to fixed point",
+      "It creates a low-frequency term proportional to power, whatever the carrier frequency"
+     ],
+     "explain": "The square has a DC term <i>A</i>²/2 plus a component at twice the frequency, which the filter removes.",
+     "answer": 3
+    },
+    {
+     "q": "Squaring a tone at frequency <i>f</i> produces components at…",
+     "options": [
+      "<i>f</i> and 3<i>f</i>",
+      "<i>f</i>/2 only",
+      "<i>f</i> only",
+      "DC and 2<i>f</i>"
+     ],
+     "explain": "cos²θ = ½ + ½·cos 2θ.",
+     "answer": 3
+    },
+    {
+     "q": "What does an adaptive threshold improve over a fixed one?",
+     "options": [
+      "It uses fewer LUTs",
+      "It keeps false alarms steady as the noise level changes",
+      "It removes the need for filtering",
+      "It detects pulses of a known frequency only"
+     ],
+     "explain": "A fixed threshold tuned for quiet conditions fires constantly when noise rises.",
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "after": "end",
+   "title": "Final quiz: Model Composer to Vivado IP",
+   "questions": [
+    {
+     "q": "Which blocks mark the boundary of the hardware that becomes the IP?",
+     "options": [
+      "Gateway In and Gateway Out",
+      "Scope and Constant",
+      "The Model Composer Hub",
+      "FDATool"
+     ],
+     "explain": "Everything between them, grouped into a subsystem, is what the Hub can generate.",
+     "answer": 0
+    },
+    {
+     "q": "Why build decimation from a Digital FIR plus a Downsample block?",
+     "options": [
+      "Simulink's Decimation block is too slow",
+      "The FIR needs a separate clock",
+      "The generic Decimation block isn't in the AMD Toolbox, and only AMD blocks generate hardware",
+      "Downsample adds the threshold"
+     ],
+     "explain": "Generic Simulink blocks are fine for the reference model but can't be turned into an IP by this flow.",
+     "answer": 2
+    },
+    {
+     "q": "Which block makes the final pulse decision?",
+     "options": [
+      "The FIR filter",
+      "A Relational Operator comparing with 2.5",
+      "Gateway Out",
+      "The Downsample block"
+     ],
+     "explain": "It outputs 1 when the filtered envelope exceeds the threshold, and 0 otherwise.",
+     "answer": 1
+    },
+    {
+     "q": "What does the Hub's Analyze step give you?",
+     "options": [
+      "Timing and resource reports from synthesis and implementation",
+      "A bitstream",
+      "The FIR coefficients",
+      "A Simulink simulation"
+     ],
+     "explain": "It reports clock and timing slack and the LUT, FF, DSP and BRAM use before you commit to the IP.",
+     "answer": 0
+    },
+    {
+     "q": "How do you make the exported IP appear in Vivado's catalog?",
+     "options": [
+      "Copy it into the Vivado install directory",
+      "Add its folder as an IP repository in the project settings",
+      "Run the Hub again inside Vivado",
+      "Import it as an RTL source"
+     ],
+     "explain": "Once the repository is added, Ctrl+I finds the IP like any other.",
+     "answer": 1
+    }
+   ]
+  }
+ ]
+}

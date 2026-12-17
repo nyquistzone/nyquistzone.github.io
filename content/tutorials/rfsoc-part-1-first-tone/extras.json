@@ -1,0 +1,224 @@
+{
+ "insights": [
+  {
+   "after": "s4",
+   "kind": "industry",
+   "title": "Some designs transmit in the second Nyquist zone on purpose",
+   "html": "<p>The image at <i>f</i><sub>s</sub> − <i>f</i> isn't only a nuisance. The RFSoC RF-DAC has a <b>mix-mode</b> output that reshapes the sinc envelope to favour the second Nyquist zone, so a 4 GS/s DAC can synthesise carriers between 2 and 4 GHz directly. You trade output power for reach. A band-pass filter then keeps the image you want and rejects the original.</p>"
+  },
+  {
+   "after": "s6",
+   "kind": "rule",
+   "title": "6 dB per bit, and back-off is cheap insurance",
+   "html": "<p>Every halving of amplitude is −6 dB, and every bit of a converter is worth about 6 dB of dynamic range. Backing off by 6 dB (0x4000 instead of 0x7FFF) gives up one bit at the top in exchange for never clipping when the mixer and the inverse-sinc filter add gain. In real systems with modulated signals the back-off is set by the waveform's peak-to-average ratio: often 10–12 dB for OFDM, near 0 dB for a radar chirp.</p>"
+  },
+  {
+   "after": "s7",
+   "kind": "pitfall",
+   "title": "\"The RFDC won't start\" is almost always a clock problem",
+   "html": "<p>If <code>XRFdc_StartUp()</code> returns but the tile state stops below 15, don't debug the RFDC settings first. Check, in order: are both LMK04828 PLLs locked, does the tile's reference frequency in Vivado match what the LMK really sends, and was the tile shut down before the LMK was programmed? A tile that started against a missing clock must be shut down and started again.</p>"
+  },
+  {
+   "after": "s8",
+   "kind": "insight",
+   "title": "The control/data split scales all the way up",
+   "html": "<p>Today the PS writes a few registers and the PL feeds two constants. In a full radar the split is the same: the PS (bare-metal or Linux) configures tiles, NCOs and DMA descriptors over AXI4-Lite, and every sample moves on AXI4-Stream through PL logic and DMA. If you ever find software touching individual samples at GS/s rates, the architecture is wrong.</p>"
+  }
+ ],
+ "quizzes": [
+  {
+   "after": "s4",
+   "title": "Check: how a DAC makes a signal",
+   "questions": [
+    {
+     "q": "The DAC runs at 4 GS/s and outputs a 500 MHz tone. Where is the strongest <i>image</i>?",
+     "options": [
+      "4.5 GHz",
+      "1.5 GHz",
+      "2.0 GHz",
+      "3.5 GHz"
+     ],
+     "explain": "The second Nyquist zone holds the mirror image at <i>f</i><sub>s</sub> − <i>f</i> = 3.5 GHz. The 4.5 GHz copy is in zone 3 and is weaker, because the sinc envelope falls further out.",
+     "answer": 3
+    },
+    {
+     "q": "With nothing else changed, a 1.9 GHz tone measures about 3.5 dB lower than a 500 MHz tone. What causes most of that difference inside the chip?",
+     "options": [
+      "The NCO loses resolution at high frequency",
+      "The interpolation filter starts cutting at 1.5 GHz",
+      "The zero-order-hold sinc droop",
+      "Quantisation noise rises with frequency"
+     ],
+     "explain": "Holding each sample for a full period multiplies the spectrum by |sinc(<i>f</i>/<i>f</i><sub>s</sub>)|. That is −0.22 dB at 500 MHz and −3.5 dB at 1.9 GHz.",
+     "answer": 2
+    },
+    {
+     "q": "Interpolation is ×8, the DAC runs at 4 GS/s and the fabric sends one complex sample per clock. What fabric clock is needed?",
+     "options": [
+      "4 GHz",
+      "250 MHz",
+      "62.5 MHz",
+      "500 MHz"
+     ],
+     "explain": "4000 MS/s ÷ 8 = 500 MS/s complex, so 500 MHz at one sample per clock. 62.5 MHz is what you get if Samples per AXI4-Stream Cycle is left at 16.",
+     "answer": 3
+    },
+    {
+     "q": "What can the RF-DAC's inverse-sinc filter correct?",
+     "options": [
+      "The balun and cable loss at high frequency",
+      "The level of the Nyquist images",
+      "Clock-jitter noise",
+      "The DAC's own sinc droop, with a digital gain that rises with frequency"
+     ],
+     "explain": "It mirrors the known sinc curve. It knows nothing about the analog path, which is why Experiment 2 still shows about 2.6 dB of slope with the filter on.",
+     "answer": 3
+    }
+   ]
+  },
+  {
+   "after": "s7",
+   "title": "Check: clocks",
+   "questions": [
+    {
+     "q": "A 500 MHz tone is sampled with 100 fs RMS clock jitter. Roughly what SNR does jitter alone allow?",
+     "options": [
+      "86 dB",
+      "70 dB",
+      "50 dB",
+      "100 dB"
+     ],
+     "explain": "SNR = −20·log<sub>10</sub>(2π·<i>f</i>·σ<sub>t</sub>) = −20·log<sub>10</sub>(2π·500 MHz·100 fs) ≈ 70 dB. 86 dB is the 14-bit quantisation limit.",
+     "answer": 1
+    },
+    {
+     "q": "Same clock, but the tone moves from 500 MHz to 1 GHz. The jitter-limited SNR…",
+     "options": [
+      "falls by 3 dB",
+      "stays the same",
+      "falls by 6 dB",
+      "rises by 6 dB"
+     ],
+     "explain": "The error is proportional to the signal's slope, which doubles when the frequency doubles: 20·log<sub>10</sub>(2) ≈ 6 dB.",
+     "answer": 2
+    },
+    {
+     "q": "Which bring-up order is correct?",
+     "options": [
+      "Start tile → program LMK04828 → wait for lock → set NCO",
+      "Program LMK04828 → start tile → wait for lock → set NCO",
+      "Shut down tile → program LMK04828 → wait for lock → start tile → set NCO",
+      "Set NCO → start tile → program LMK04828 → wait for lock"
+     ],
+     "explain": "The tile must never run against a missing or settling reference. Shut it down, make the clock good, then start it and configure it.",
+     "answer": 2
+    },
+    {
+     "q": "Why does <code>clk_dac2</code> not exist right after power-up?",
+     "options": [
+      "pl_clk1 hasn't been enabled in the PS yet",
+      "The RFDC tile generates it, and only after the LMK reference arrives and the tile PLL locks",
+      "The bitstream isn't loaded until main() runs",
+      "An MMCM is held in reset by pl_resetn0"
+     ],
+     "explain": "The data clock comes out of the converter tile itself, which is why the data-domain reset block has to wait for it.",
+     "answer": 1
+    },
+    {
+     "q": "In the LMK04828's dual-loop design, what does PLL1 do?",
+     "options": [
+      "Multiplies the VCXO up to 2.4 GHz",
+      "Locks a clean VCXO to a stable but noisier reference",
+      "Divides the VCO down to 400 MHz",
+      "Generates SYSREF for the tiles"
+     ],
+     "explain": "PLL1 takes long-term accuracy from the reference and short-term purity from the VCXO. PLL2 then multiplies the clean VCXO up to the VCO.",
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "after": "end",
+   "title": "Final quiz: Part 1",
+   "questions": [
+    {
+     "q": "With <i>f</i><sub>s</sub> = 4 GS/s you set the NCO to 2.5 GHz. Where is the strongest output line?",
+     "options": [
+      "2.5 GHz",
+      "1.5 GHz",
+      "6.5 GHz",
+      "0.5 GHz"
+     ],
+     "explain": "A 2.5 GHz NCO at 4 GS/s is indistinguishable from −1.5 GHz, and a real output at −1.5 GHz is the same as +1.5 GHz.",
+     "answer": 1
+    },
+    {
+     "q": "Which 32-bit constant gives a tone at about −12 dBFS with Q = 0?",
+     "options": [
+      "<code>0x00004000</code>",
+      "<code>0x20000000</code>",
+      "<code>0x00002000</code>",
+      "<code>0x00001000</code>"
+     ],
+     "explain": "0x2000 = 8192 = 0.25 FS, and 20·log<sub>10</sub>(0.25) ≈ −12 dB. I sits in the low 16 bits, so 0x20000000 would set Q instead.",
+     "answer": 2
+    },
+    {
+     "q": "Why is it safe to leave <code>s20_axis_tready</code> unconnected in this design?",
+     "options": [
+      "TREADY is only used by the ADC",
+      "The RFDC ignores TREADY at 500 MHz",
+      "SmartConnect drives it internally",
+      "The source is constant, so there is nothing to stall"
+     ],
+     "explain": "With real streaming data the source must honour TREADY, or samples are lost or repeated while the DAC isn't accepting them.",
+     "answer": 3
+    },
+    {
+     "q": "The LMK04828 is programmed, but every SPI read-back returns 0. What is the most likely wiring mistake?",
+     "options": [
+      "SCLK isn't looped back to sclk_i",
+      "SS is tied high",
+      "MISO was connected to <code>emio_spi1_s_i</code> instead of <code>emio_spi1_m_i</code>",
+      "GPIO 78 is used for RESET"
+     ],
+     "explain": "The PS is the SPI master, so it reads on the master input m_i. s_i is only used when the controller is a slave.",
+     "answer": 2
+    },
+    {
+     "q": "Every tone reads 0.08 ppm low on the analyser, whatever its frequency. What does that tell you?",
+     "options": [
+      "The NCO has a rounding error",
+      "The inverse-sinc filter shifts frequency",
+      "The 48-bit accumulator overflows",
+      "The board and analyser references differ; the NCO is fine"
+     ],
+     "explain": "An error proportional to frequency is a reference offset. The NCO's step is about 14 µHz, far below anything the analyser can resolve.",
+     "answer": 3
+    },
+    {
+     "q": "Why does the first bring-up use DAC tile 230 and nothing else?",
+     "options": [
+      "It is self-clocked: it gets its own 400 MHz reference from the LMK",
+      "It is the only tile with an inverse-sinc filter",
+      "It has the highest sample rate",
+      "The others need a Linux driver"
+     ],
+     "explain": "Only ADC tile 225 and DAC tile 230 receive a reference directly. Everything else is clock-forwarded, so tile 230 alone is the smallest clock tree.",
+     "answer": 0
+    },
+    {
+     "q": "You double the DAC output current from 10 mA to 20 mA. The tone level should rise by about…",
+     "options": [
+      "3 dB",
+      "10 dB",
+      "6 dB",
+      "0 dB"
+     ],
+     "explain": "Output power goes as current squared: 20·log<sub>10</sub>(2) ≈ 6 dB, with no loss of digital headroom.",
+     "answer": 2
+    }
+   ]
+  }
+ ]
+}
