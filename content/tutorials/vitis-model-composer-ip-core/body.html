@@ -1,122 +1,121 @@
-<h2>Story</h2>
-<p>In today’s fast-paced world, technology is evolving at an unprecedented rate, and FPGA design is no exception. High-level tools are emerging rapidly, accelerating development like never before. Traditionally, FPGA design involved writing code in hardware description languages (HDLs) and using synthesis tools to map the design. While these conventional methods remain essential, tools like Vitis Model Composer and HDL Coder have significantly streamlined the development process, especially for SDRs and FPGA-based systems. As a senior official at BAE Systems stated: “It took 645 hours for an engineer with years of VHDL coding experience to hand code a fully functional SDR waveform using our traditional design flow. A second engineer with limited experience completed the same project using Simulink and Xilinx System Generator in fewer than 46 hours.”</p>
-<blockquote>“It took 645 hours for an engineer with years of VHDL coding experience to hand code a fully functional SDR waveform using our traditional design flow. A second engineer with limited experience completed the same project using Simulink and Xilinx System Generator in fewer than 46 hours.”</blockquote>
-<p>Dr. David Haessig, BAE Systems</p>
+<h2>1. Introduction</h2>
+<p>In today’s fast-paced world, technology is evolving at an unprecedented rate, and FPGA design is no exception. High-level tools are emerging rapidly, accelerating development like never before. Traditionally, FPGA design involved writing code in hardware description languages (HDLs) and using synthesis tools to map the design. While these conventional methods remain essential, tools like Vitis Model Composer and HDL Coder have significantly streamlined the development process, especially for SDRs and FPGA-based systems. As Dr. David Haessig of BAE Systems put it:</p>
+<blockquote><p>“It took 645 hours for an engineer with years of VHDL coding experience to hand code a fully functional SDR waveform using our traditional design flow. A second engineer with limited experience completed the same project using Simulink and Xilinx System Generator in fewer than 46 hours.”</p><cite>Dr. David Haessig, BAE Systems</cite></blockquote>
 <p>Today's tutorial provides a step-by-step guide to creating a custom IP, from algorithm development to preparing the model for IP generation, including resource and timing analysis, and finally adding it to the Vivado IP catalog.</p>
-<h2>Introduction</h2>
+<h2>2. The Problem: Detecting a Pulse in Noise</h2>
 <p>In all signal processing applications, detecting a signal within noise is crucial, as noise is an inherent part of virtually all digital systems. Accurate detection is key to ensuring reliable communication and data processing. In today's tutorial, we will develop an algorithm designed to determine whether a pulse is present in a signal with an unknown frequency. This type of detection is especially important when dealing with noisy signals, where distinguishing the pulse from background noise can be challenging. We will walk through the steps required to create a robust algorithm that can effectively identify the presence of a pulse, regardless of the signal’s frequency, in a noisy environment.</p>
-<h2>Environment Setup</h2>
+<h2>3. Environment Setup</h2>
 <p>Vitis Model Composer is a part of the Vitis suite, which provides a high-level design environment for FPGA-based acceleration. To follow along with this tutorial, ensure that the Vitis suite is installed on your system and properly sourced in your terminal. You can do this by running the following command:</p>
 <pre><code>source /installationDirectory/Vitis/version/settings64.sh</code></pre>
 <p>Once Vitis is sourced, you can launch Vitis Model Composer by executing the following command in your terminal:</p>
 <pre><code>model_composer</code></pre>
 <p>This will open MATLAB with the AMD toolbox enabled. From within MATLAB, open Simulink, and you are now ready to begin designing and simulating your models using Vitis Model Composer.</p>
-<h2>Signal Generation</h2>
+<h2>4. Signal Generation</h2>
 <p>In Simulink, we attempted to simulate a chirped pulse signal for analysis. To achieve this, we used the Chirp block to generate a frequency-modulated signal and then multiplied it with a Pulse Generator block to shape it into distinct pulses. To make the simulation more realistic and closer to real-world scenarios, we introduced white Gaussian noise to the signal. This addition simulates the inevitable noise present in practical systems, allowing us to analyze how well the signal can be detected and processed under noisy conditions.</p>
-<figure><img src="img/fig-01.jpeg" alt="Figure 1: Signal Generation Design (Simulink)"><figcaption>Figure 1: Signal Generation Design (Simulink)</figcaption></figure>
-<figure><img src="img/fig-02.jpg" alt="Figure 2: Generated Chirped Pulse Signal"><figcaption>Figure 2: Generated Chirped Pulse Signal</figcaption></figure>
-<figure><img src="img/fig-03.png" alt="Figure 3: Chirp Block Parameters"><figcaption>Figure 3: Chirp Block Parameters</figcaption></figure>
-<figure><img src="img/fig-04.png" alt="Figure 4: Pulse Generator Block Parameters"><figcaption>Figure 4: Pulse Generator Block Parameters</figcaption></figure>
-<h2>Envelope Detection</h2>
+<figure class="shot"><img alt="Figure 1: Signal Generation Design (Simulink)" src="img/fig-01.jpeg"/><figcaption><b>Figure 1.</b> Signal Generation Design (Simulink)</figcaption></figure>
+<figure class="shot"><img alt="Figure 2: Generated Chirped Pulse Signal" src="img/fig-02.jpg"/><figcaption><b>Figure 2.</b> Generated Chirped Pulse Signal</figcaption></figure>
+<figure class="shot"><img alt="Figure 3: Chirp Block Parameters" src="img/fig-03.png"/><figcaption><b>Figure 3.</b> Chirp Block Parameters</figcaption></figure>
+<figure class="shot"><img alt="Figure 4: Pulse Generator Block Parameters" src="img/fig-04.png"/><figcaption><b>Figure 4.</b> Pulse Generator Block Parameters</figcaption></figure>
+<h2>5. Envelope Detection</h2>
 <p>After the signal generation in order to implement the pulse detection we first squared the signal in order to remove negative values than did FIR decimation followed by a low pass filter. The simulink block design can be seen in figure 5.</p>
-<figure><img src="img/fig-05.jpeg" alt="Figure 5: Envelope Detector Logic"><figcaption>Figure 5: Envelope Detector Logic</figcaption></figure>
-<figure><img src="img/fig-06.png" alt="Figure 6: FIR Decimation Block Parameters"><figcaption>Figure 6: FIR Decimation Block Parameters</figcaption></figure>
-<figure><img src="img/fig-07.png" alt="Figure 7: Low pass Filter Block Parameters"><figcaption>Figure 7: Low pass Filter Block Parameters</figcaption></figure>
+<figure class="shot"><img alt="Figure 5: Envelope Detector Logic" src="img/fig-05.jpeg"/><figcaption><b>Figure 5.</b> Envelope Detector Logic</figcaption></figure>
+<figure class="shot"><img alt="Figure 6: FIR Decimation Block Parameters" src="img/fig-06.png"/><figcaption><b>Figure 6.</b> FIR Decimation Block Parameters</figcaption></figure>
+<figure class="shot"><img alt="Figure 7: Low pass Filter Block Parameters" src="img/fig-07.png"/><figcaption><b>Figure 7.</b> Low pass Filter Block Parameters</figcaption></figure>
 <p>The signal after the envelope extraction can be seen in figure 8.</p>
-<figure><img src="img/fig-08.jpeg" alt="Figure 8: Signal after enevelope extraction"><figcaption>Figure 8: Signal after enevelope extraction</figcaption></figure>
+<figure class="shot"><img alt="Figure 8: Signal after enevelope extraction" src="img/fig-08.jpeg"/><figcaption><b>Figure 8.</b> Signal after enevelope extraction</figcaption></figure>
 <p>As seen in Figure 8, after applying the envelope detection algorithm, the signal amplitude has significantly increased, effectively distinguishing it from the noise. Within the noise region, no unwanted transitions are present, making it easier to differentiate the pulse from the background. This enhancement improves our ability to accurately determine whether a pulse is present in the signal, leading to more reliable detection.</p>
 <p>Based on this post-processing of the signal, it became easier to select a constant threshold value to determine the presence of a pulse. The block outputs either a '1' or '0, ' indicating whether a pulse is detected. However, instead of using a fixed threshold, the detection can be further improved by making the threshold adaptive using methods such as standard deviation-based analysis. This approach allows the system to dynamically adjust the threshold based on noise variations, enhancing detection accuracy in different signal conditions. The final simulink model can be seen in figure 9.</p>
-<figure><img src="img/fig-09.png" alt="Figure 9: Final Simulink Block Diagram"><figcaption>Figure 9: Final Simulink Block Diagram</figcaption></figure>
-<h2>Final Result</h2>
+<figure class="shot"><img alt="Figure 9: Final Simulink Block Diagram" src="img/fig-09.png"/><figcaption><b>Figure 9.</b> Final Simulink Block Diagram</figcaption></figure>
+<h3>Final Result</h3>
 <p>The detection result can be seen below</p>
-<figure><img src="img/fig-10.png" alt="Pulse detection results simulink flow"><figcaption>Pulse detection results simulink flow</figcaption></figure>
-<h2>Vitis Model Composer</h2>
+<figure class="shot"><img alt="Pulse detection results simulink flow" src="img/fig-10.png"/><figcaption>Pulse detection results simulink flow</figcaption></figure>
+<h2>6. Vitis Model Composer</h2>
 <p>After successfully verifying the algorithm against multiple test cases, the next step was to replicate similar results using Vitis Model Composer. To generate an IP and perform other related functions, the first requirement is to insert the <strong>Vitis Model Composer Hub</strong> block from the Simulink Library. This can be found under:</p>
 <p><strong>Simulink Library Browser → AMD Toolbox → Utilities → Code Generation → Vitis Model Composer Hub</strong></p>
 <p>The <strong>Vitis Model Composer Hub</strong> serves as the central flow advisor, guiding the entire process from design to code generation, ensuring seamless integration with the Vitis toolchain.</p>
-<figure><img src="img/fig-11.png" alt="Figure 10: Vitis Model Composer Hub"><figcaption>Figure 10: Vitis Model Composer Hub</figcaption></figure>
-<h2>Board Selection</h2>
+<figure class="shot"><img alt="Figure 10: Vitis Model Composer Hub" src="img/fig-11.png"/><figcaption><b>Figure 10.</b> Vitis Model Composer Hub</figcaption></figure>
+<h3>Board Selection</h3>
 <p>For this tutorial, I am using the <strong>Zynq UltraScale+ MPSoC ZCU102</strong> board. However, you can choose any available board as long as it is from <strong>AMD (formerly Xilinx)</strong>.</p>
 <p>To select a board, open the <strong>Vitis Model Composer Hub</strong> and follow the steps shown in the figure below. The board selection process ensures that the generated IP and design configurations are compatible with your specific hardware platform.</p>
-<figure><img src="img/fig-12.png" alt="Figure 11: Device Selection (1)"><figcaption>Figure 11: Device Selection (1)</figcaption></figure>
-<figure><img src="img/fig-13.png" alt="Figure 11: Device Selection (2)"><figcaption>Figure 11: Device Selection (2)</figcaption></figure>
-<h2>Model Creation</h2>
+<figure class="shot"><img alt="Figure 11: Device Selection (1)" src="img/fig-12.png"/><figcaption><b>Figure 11.</b> Device Selection (1)</figcaption></figure>
+<figure class="shot"><img alt="Figure 11: Device Selection (2)" src="img/fig-13.png"/><figcaption><b>Figure 11.</b> Device Selection (2)</figcaption></figure>
+<h3>Model Creation</h3>
 <p>There are some specifc guidelines given by AMD for IP core generation. To follow this tutorial following poinst to be kept in mind.</p>
 <p>Gateway in/out Blocks are trested as inputs/outputs</p>
 <p>Anything between these ports will automaticlally be identidfied by vitis model composer hub and can be converted into IPs.</p>
 <p>For identification to be possible by the vitis model composer hub the desired blocks performing the function to be converted into subsystems AMD provides specific guidelines for IP core generation—because, of course, designing hardware isn’t already complicated enough! To successfully follow this tutorial, keep the following points in mind:</p>
-<ul><li><strong>Gateway In/Out blocks</strong> are treated as inputs and outputs. Think of them as the VIP entrance and exit for your data.</li><li><strong>Anything between these ports</strong> will be automatically detected by the <strong>Vitis Model Composer Hub</strong> and can be converted into IPs—like magic, but with more debugging.</li><li><strong>For proper identification</strong>, any blocks performing a function must be converted into subsystems. If you don’t do this, Vitis might just pretend it never saw them😆.</li></ul>
-<h2>Gateway In/Out</h2>
+<ul><li><strong>Gateway In/Out blocks</strong> are treated as inputs and outputs. Think of them as the VIP entrance and exit for your data.</li><li><strong>Anything between these ports</strong> will be automatically detected by the <strong>Vitis Model Composer Hub</strong> and can be converted into IPs—like magic, but with more debugging.</li><li><strong>For proper identification</strong>, any blocks performing a function must be converted into subsystems. If you don’t do this, Vitis might just pretend it never saw them.</li></ul>
+<h3>Gateway In/Out</h3>
 <p>Now it's time to insert two <strong>Gateway In</strong> and <strong>Gateway Out</strong> blocks inside your block design—because, obviously, Simulink won’t just read your mind (yet).</p>
-<ul><li>Attach the <strong>output of the signal generation subsystem</strong> to the <strong>input of Gateway In</strong>. This ensures your beautifully crafted signal has a proper entry point.</li><li>If you haven't already made a subsystem out of the <strong>signal generation process</strong>  now is the time to do it—because manual labor is still a thing in the world of automation 😆.</li><li>Similarly, create a subsystem for the <strong>envelope detection algorithm</strong>, ensuring it consists of only generic Simulink blocks. No shortcuts here!</li></ul>
-<figure><img src="img/fig-14.png" alt="Figure 12: Gateway In / Out"><figcaption>Figure 12: Gateway In / Out</figcaption></figure>
+<ul><li>Attach the <strong>output of the signal generation subsystem</strong> to the <strong>input of Gateway In</strong>. This ensures your beautifully crafted signal has a proper entry point.</li><li>If you haven't already made a subsystem out of the <strong>signal generation process</strong> now is the time to do it—because manual labor is still a thing in the world of automation.</li><li>Similarly, create a subsystem for the <strong>envelope detection algorithm</strong>, ensuring it consists of only generic Simulink blocks. No shortcuts here!</li></ul>
+<figure class="shot"><img alt="Figure 12: Gateway In / Out" src="img/fig-14.png"/><figcaption><b>Figure 12.</b> Gateway In / Out</figcaption></figure>
 <ul><li>Modify the <strong>Gateway In</strong> block parameters according to the settings shown in the figure below—because default settings are never quite what we need, are they? Meanwhile, leave the <strong>Gateway Out</strong> block untouched, because for once, something in this process doesn’t require extra tweaking.</li></ul>
-<figure><img src="img/fig-15.png" alt="Figure 13: Gateway In Block Parameters"><figcaption>Figure 13: Gateway In Block Parameters</figcaption></figure>
-<h2>Algorithm Replication for IP Generation</h2>
+<figure class="shot"><img alt="Figure 13: Gateway In Block Parameters" src="img/fig-15.png"/><figcaption><b>Figure 13.</b> Gateway In Block Parameters</figcaption></figure>
+<h3>Algorithm Replication for IP Generation</h3>
 <p>At the <strong>output of the Gateway In</strong> block, connect a <strong>Multiplication</strong> block to compute the square of the sample—because apparently, Vitis Model Composer doesn’t believe in built-in square functions.</p>
 <p>Since there's no direct square operation, here’s the workaround:</p>
 <ul><li>Feed the <strong>same input</strong> to both ports of the first <strong>Multiplication</strong> block. Voilà! You’ve squared the value, the old-fashioned way.</li><li>Now, for extra mathematical gymnastics, take another <strong>Multiplication</strong> block and add its output to the result of the previous multiplier—because nothing screams 'engineering' like using multiple blocks for something that should be one function.</li><li>Finally, attach the <strong>second input</strong> to a <strong>Constant block</strong> with a value of <strong>4</strong>, effectively raising the amplitude level.</li></ul>
 <p>The block parameters of these block can be seen in the next figures</p>
-<figure><img src="img/fig-16.png" alt="Figure 14: Block Parameters Multiplication Blocks"><figcaption>Figure 14: Block Parameters Multiplication Blocks</figcaption></figure>
-<figure><img src="img/fig-17.png" alt="Figure 15: Block Parameters Constant Block"><figcaption>Figure 15: Block Parameters Constant Block</figcaption></figure>
+<figure class="shot"><img alt="Figure 14: Block Parameters Multiplication Blocks" src="img/fig-16.png"/><figcaption><b>Figure 14.</b> Block Parameters Multiplication Blocks</figcaption></figure>
+<figure class="shot"><img alt="Figure 15: Block Parameters Constant Block" src="img/fig-17.png"/><figcaption><b>Figure 15.</b> Block Parameters Constant Block</figcaption></figure>
 <p>At this point your figure model should look something like shown in figure 16.</p>
-<figure><img src="img/fig-18.png" alt="Figure 16"><figcaption>Figure 16</figcaption></figure>
+<figure class="shot"><img alt="Figure 16" src="img/fig-18.png"/><figcaption><b>Figure 16.</b></figcaption></figure>
 <p>For decimation, while a prebuilt Decimation block is available in Simulink's Generic Library, it is not included in the AMD Toolbox. However, we can achieve the same functionality using a <strong>low-pass filter</strong> followed by a <strong>downsampler</strong>, both available in the <strong>AMD Toolbox</strong>.</p>
 <p>To implement this:</p>
 <ul><li>At the <strong>output of the second multiplier</strong>, add a <strong>Digital FIR Filter</strong> to smooth the signal before downsampling.</li><li>Follow this with a <strong>Downsample block</strong> from the <strong>AMD Toolbox</strong> to reduce the sampling rate.</li><li>For designing the filter, we will use the <strong>FDA Tool</strong>, which provides a user-friendly interface for specifying filter parameters.</li></ul>
-<p><strong>Note:</strong> Place the <strong>FDA Tool</strong> at the <strong>root level</strong> of your design (at a higher level, not inside any subsystem). It can be found under:</p>
-<p>📍 Si<strong>mulink Library Browser → AMD Toolbox → Utilities → Tools → FDATool</strong></p>
-<h2>FDAToolPulse Detection Output Model Composer Flow</h2>
+<div class="box note"><b>Note</b><p>Place the <strong>FDA Tool</strong> at the <strong>root level</strong> of your design (at a higher level, not inside any subsystem). It can be found under:</p></div>
+<p>Simulink Library Browser → AMD Toolbox → Utilities → Tools → FDATool</p>
+<h3>FDATool</h3>
 <p>Double-click on the <strong>FDA Tool</strong> block to open its configuration window. Modify the parameters as shown in the figure below to ensure an exact replication of the results. These settings will define the filter characteristics required for proper signal processing.</p>
-<figure><img src="img/fig-19.png" alt="Figure 17: FDATool Configurations"><figcaption>Figure 17: FDATool Configurations</figcaption></figure>
-<h2>Decimation</h2>
+<figure class="shot"><img alt="Figure 17: FDATool Configurations" src="img/fig-19.png"/><figcaption><b>Figure 17.</b> FDATool Configurations</figcaption></figure>
+<h3>Decimation</h3>
 <p>To use the designed filter in your model, open the <strong>block parameters</strong> of the <strong>FIR Filter</strong> that we previously inserted. Under the <strong>Coefficient Vector</strong> field, enter the following line:</p>
-<pre><code>xlfda_numerator([bdroot, &#x27;/FDATool&#x27;])</code></pre>
+<pre><code>xlfda_numerator([bdroot, '/FDATool'])</code></pre>
 <p>This links the FIR filter to the coefficients generated by the <strong>FDA Tool</strong>, ensuring that the designed filter is applied correctly. The exact configuration of this block can be seen in <strong>Figure 18</strong>.</p>
-<figure><img src="img/fig-20.png" alt="Figure 18: Digital FIR Filter1 Block Parameters"><figcaption>Figure 18: Digital FIR Filter1 Block Parameters</figcaption></figure>
+<figure class="shot"><img alt="Figure 18: Digital FIR Filter1 Block Parameters" src="img/fig-20.png"/><figcaption><b>Figure 18.</b> Digital FIR Filter1 Block Parameters</figcaption></figure>
 <p>After applying the changes, verify that the filter is functioning as expected before proceeding to the next steps. Similarly, open the <strong>block parameters</strong> of the <strong>Downsample</strong> block and modify its settings according to <strong>Figure 19</strong> to ensure proper functionality. These adjustments will configure the downsampling process to match the design requirements.</p>
-<figure><img src="img/fig-21.png" alt="Figure 19: Down Sample Block Parameters"><figcaption>Figure 19: Down Sample Block Parameters</figcaption></figure>
-<h2>Filtering</h2>
+<figure class="shot"><img alt="Figure 19: Down Sample Block Parameters" src="img/fig-21.png"/><figcaption><b>Figure 19.</b> Down Sample Block Parameters</figcaption></figure>
+<h3>Filtering</h3>
 <p>After the decimation step, add another Low-Pass Filter to further refine the signal. In the Coefficient Vector field of the filter’s block parameters, enter the following line:</p>
 <pre><code>firpm(20, [0 0.03 0.1 1], [1 1 0 0])</code></pre>
 <p>This defines the filter using the <strong>Parks-McClellan algorithm</strong>, specifying the desired frequency response. Configure the remaining parameters according to <strong>Figure 20</strong> to ensure proper implementation.</p>
-<figure><img src="img/fig-22.png" alt="Figure 20"><figcaption>Figure 20</figcaption></figure>
-<h2>Final Block Diagram</h2>
+<figure class="shot"><img alt="Figure 20" src="img/fig-22.png"/><figcaption><b>Figure 20.</b></figcaption></figure>
+<h3>Final Block Diagram</h3>
 <p>The final <strong>Simulink block diagram</strong> is shown in <strong>Figure 21</strong>. At the <strong>output of the filter</strong>, a <strong>Relational Operator</strong> block is used to compare the filtered signal to a constant threshold of <strong>2.5</strong>. The block outputs either <strong>1</strong> or <strong>0</strong>, indicating whether the signal exceeds the threshold, effectively making a decision on pulse detection.</p>
-<figure><img src="img/fig-23.png" alt="Figure 21: Final Block Diagram"><figcaption>Figure 21: Final Block Diagram</figcaption></figure>
+<figure class="shot"><img alt="Figure 21: Final Block Diagram" src="img/fig-23.png"/><figcaption><b>Figure 21.</b> Final Block Diagram</figcaption></figure>
 <p>As seen in <strong>Figure 21</strong>, multiple <strong>subsystems</strong> have been created to organize the design. You can either structure your model similarly or simplify it by encapsulating everything from <strong>Gateway In</strong> to <strong>Gateway Out</strong> into a <strong>single subsystem</strong>.</p>
 <p>With the block design now complete, we are ready to proceed with <strong>code generation</strong>. Ensure all configurations are set correctly before moving to the next step.</p>
-<h2>Final Result (Model Composer Flow)</h2>
+<h3>Final Result (Model Composer Flow)</h3>
 <p>At this point simulate the design if both outputs normal simulink flow and model composer flow are similar means you ave successfully replicated the algorithm. My results excatly match as shown below.</p>
-<figure><img src="img/fig-24.png" alt="Pulse Detection Output Model Composer Flow"><figcaption>Pulse Detection Output Model Composer Flow</figcaption></figure>
-<p>Code/IP Generation</p>
+<figure class="shot"><img alt="Pulse Detection Output Model Composer Flow" src="img/fig-24.png"/><figcaption>Pulse Detection Output Model Composer Flow</figcaption></figure>
+<h2>7. Code and IP Generation</h2>
 <p>Open the <strong>Vitis Model Composer Hub</strong> once again. If all steps were followed correctly, your system should now be listed under the <strong>Code Generation</strong> tab with a <strong>green check mark</strong>, indicating that it is ready for further processing.</p>
 <p>Additionally, under the same tab, you will see four different sections:</p>
 <ul><li><strong>Settings:</strong> Contains general settings related to <strong>clock configuration</strong> and <strong>target language</strong> selection.</li><li><strong>Analyze:</strong> Used for <strong>timing</strong> and <strong>resource analysis</strong>, ensuring the design meets hardware constraints.</li><li><strong>Validate on Hardware:</strong> This option allows you to <strong>test the design on actual hardware</strong>, verifying its real-world performance. <strong>(We will not cover this)</strong></li><li><strong>Export:</strong> Enables the <strong>export of the generated IP</strong>, making it available for integration into Vivado or other tools.</li></ul>
 <p>Configure all these settings according to the steps shown figure 22.</p>
-<figure><img src="img/fig-25.png" alt="Figure 22: Code Generation Settings (1)"><figcaption>Figure 22: Code Generation Settings (1)</figcaption></figure>
-<p><strong>Analysis</strong></p>
+<figure class="shot"><img alt="Figure 22: Code Generation Settings (1)" src="img/fig-25.png"/><figcaption><b>Figure 22.</b> Code Generation Settings (1)</figcaption></figure>
+<h3>Analysis</h3>
 <p>The <strong>Analysis</strong> section is a highly useful utility that allows you to perform both <strong>timing and resource analysis</strong> after <strong>synthesis</strong> and <strong>implementation</strong>. This helps in making <strong>informed design decisions</strong>, optimizing resource utilization, and fine-tuning your algorithm for better performance.</p>
 <p>To perform the analysis, follow the steps shown in the <strong>following figure</strong>. This will provide insights into <strong>timing constraints</strong>, <strong>resource consumption</strong>, and overall system efficiency, allowing you to refine your design if needed before final deployment</p>
-<figure><img src="img/fig-26.png" alt="Figure 23: Analysis"><figcaption>Figure 23: Analysis</figcaption></figure>
+<figure class="shot"><img alt="Figure 23: Analysis" src="img/fig-26.png"/><figcaption><b>Figure 23.</b> Analysis</figcaption></figure>
 <p>After clicking <strong>Analyze</strong>, <strong>Vitis Model Composer</strong> will take some time to process the design and generate a <strong>Timing and Resource Analysis Report</strong> based on your selections.</p>
 <ul><li>The <strong>Timing Analysis Report</strong> provides details on <strong>clock frequencies, delays, and setup/hold violations</strong>, helping to ensure your design meets timing constraints.</li><li>The <strong>Resource Analysis Report</strong> breaks down <strong>LUTs, DSPs, BRAMs, and FFs usage</strong>, giving insights into hardware utilization and optimization opportunities.</li></ul>
 <p>The <strong>Timing and Resource Analysis Reports</strong> for our design can be seen in <strong>Figures 24 and 25</strong>, respectively. Review these reports to confirm that your design meets the required performance and resource constraints before proceeding further.</p>
-<figure><img src="img/fig-27.png" alt="Figure 24: Timing Analysis Report"><figcaption>Figure 24: Timing Analysis Report</figcaption></figure>
-<figure><img src="img/fig-28.png" alt="Figure 25: Resource Analyzer"><figcaption>Figure 25: Resource Analyzer</figcaption></figure>
-<p><strong>Export</strong></p>
+<figure class="shot"><img alt="Figure 24: Timing Analysis Report" src="img/fig-27.png"/><figcaption><b>Figure 24.</b> Timing Analysis Report</figcaption></figure>
+<figure class="shot"><img alt="Figure 25: Resource Analyzer" src="img/fig-28.png"/><figcaption><b>Figure 25.</b> Resource Analyzer</figcaption></figure>
+<h3>Export</h3>
 <p>The <strong>Export</strong> section is where we finalize and export our <strong>IP for Vivado</strong>. To ensure a smooth integration, configure the settings exactly as shown in <strong>Figure 26</strong>, then click <strong>Export</strong>. This will take some time and a message similar to as in figure 27 will appear.</p>
 <p>This process will generate the necessary <strong>IP files</strong>, making them ready for use in <strong>Vivado's IP Catalog</strong>. Once exported, you can easily integrate the custom IP into your <strong>Vivado design flow</strong> for further processing and implementation.</p>
-<figure><img src="img/fig-29.png" alt="Figure 26: Export"><figcaption>Figure 26: Export</figcaption></figure>
-<figure><img src="img/fig-30.png" alt="Figure 27: Completeted Message"><figcaption>Figure 27: Completeted Message</figcaption></figure>
-<h2>Adding Custom to Vivado</h2>
+<figure class="shot"><img alt="Figure 26: Export" src="img/fig-29.png"/><figcaption><b>Figure 26.</b> Export</figcaption></figure>
+<figure class="shot"><img alt="Figure 27: Completeted Message" src="img/fig-30.png"/><figcaption><b>Figure 27.</b> Completeted Message</figcaption></figure>
+<h2>8. Adding the Custom IP to Vivado</h2>
 <p>Open <strong>Vivado</strong> and create a <strong>new project</strong>. Once the project is set up, navigate to the <strong>top bar</strong>, click on <strong>Tools</strong>, and then select <strong>Settings</strong>.</p>
 <p>Follow the steps shown in <strong>Figure 28</strong> to configure the required settings. This step ensures that Vivado is correctly set up to recognize and integrate the exported <strong>custom IP</strong> into your project.</p>
-<figure><img src="img/fig-31.png" alt="Figure 28: Adding Custom IP repository to project"><figcaption>Figure 28: Adding Custom IP repository to project</figcaption></figure>
+<figure class="shot"><img alt="Figure 28: Adding Custom IP repository to project" src="img/fig-31.png"/><figcaption><b>Figure 28.</b> Adding Custom IP repository to project</figcaption></figure>
 <p>With all steps successfully completed, <strong>your custom IP is now ready</strong> for integration into <strong>Vivado</strong>. This IP can be seamlessly used in both the <strong>IP Integrator</strong> and <strong>Block Design</strong>, making it a versatile addition to your FPGA development workflow.</p>
 <p>To add the IP to your block design:</p>
 <ul><li>Open the <strong>Block Diagram</strong> in Vivado.</li><li>Press <strong>CTRL + I</strong> to bring up the <strong>IP Search Bar</strong>.</li><li>Type the <strong>name of your custom IP</strong>, select it, and add it to your design.</li><li><strong>Voila!</strong> Your IP is now fully integrated and ready for further implementation and testing.</li></ul>
-<figure><img src="img/fig-32.png" alt="Figure 29: Custom IP added to block design"><figcaption>Figure 29: Custom IP added to block design</figcaption></figure>
+<figure class="shot"><img alt="Figure 29: Custom IP added to block design" src="img/fig-32.png"/><figcaption><b>Figure 29.</b> Custom IP added to block design</figcaption></figure>
 <h2>Conclusion</h2>
 <p>With the successful creation and integration of your custom IP, you have completed a critical step in FPGA development. This workflow not only streamlines the <strong>IP design process</strong> but also enhances <strong>efficiency, modularity, and scalability</strong> for future projects. By leveraging <strong>Vitis Model Composer</strong> and <strong>Vivado</strong>, you have ensured a seamless transition from <strong>algorithm development</strong> to <strong>hardware implementation</strong>.</p>
 <p>As you move forward, further <strong>optimization, validation on hardware, and performance tuning</strong> will refine your design for real-world applications. This marks the foundation for more advanced FPGA-based solutions, paving the way for <strong>high-performance, hardware-accelerated systems</strong>.</p>

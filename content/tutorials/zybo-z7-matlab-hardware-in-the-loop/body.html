@@ -1,60 +1,124 @@
-<p>This project builds upon my previous work <strong><a href="https://www.hackster.io/saqibsherawan/digitizing-signals-with-xadc-on-zybo-z7-20-c92435#story" rel="noopener">Digitizing Signals with XADC on the ZYBO Z7-20</a></strong>. To follow along effectively, it is essential to first complete the steps outlined in that project, as this iteration serves as an extension of the original design.</p>
+<h2>1. Introduction</h2><p>This project builds upon my previous work <strong><a href="https://www.hackster.io/saqibsherawan/digitizing-signals-with-xadc-on-zybo-z7-20-c92435#story" rel="noopener">Digitizing Signals with XADC on the ZYBO Z7-20</a></strong>. To follow along effectively, it is essential to first complete the steps outlined in that project, as this iteration serves as an extension of the original design.</p>
 <p>In this enhanced version, I have introduced a <strong>Hardware-in-the-Loop (HIL) simulation</strong>, significantly refining the signal processing workflow. The design eliminates the reliance on <strong>Putty</strong> and the <strong>PicoScope 7 SDK</strong>, streamlining the process by integrating the PicoScope directly with MATLAB using PicoScope drivers. This integration allows for the configuration of signal generation directly within the MATLAB environment, simplifying control and enabling greater flexibility.</p>
 <p>Additionally, the previously manual data capture process, which involved Putty, has been replaced with seamless <strong>serial communication</strong> in MATLAB (versions 2019a and later). This update not only enhances efficiency but also provides a more robust and direct communication interface for hardware simulation. By reducing dependency on external tools, this iteration delivers improved system performance, usability, and reliability.</p>
 <p>The differences between the two designs are visually represented in <strong>Figure 1</strong> and <strong>Figure 2</strong>, highlighting the progression from the original implementation to the enhanced version.</p>
 <ul><li><strong>Figure 1</strong> depicts the initial design from the previous project, which relied on external tools like <strong>Putty</strong> for data capture and the <strong>PicoScope 7 SDK</strong> for signal generation. While functional, this setup involved multiple software dependencies and manual interventions, resulting in a more fragmented workflow.</li><li><strong>Figure 2</strong> illustrates the updated design in this project, showcasing the integration of <strong>MATLAB</strong> with <strong>PicoScope drivers</strong> for direct signal generation. Additionally, the serial communication for data transmission and reception has been streamlined within MATLAB itself, eliminating the need for external tools and simplifying the overall architecture.</li></ul>
 <p>These visual comparisons clearly demonstrate how the new design achieves a more cohesive and efficient workflow, reducing complexity while improving usability and performance.</p>
-<figure><img src="img/fig-01.jpg" alt="Figure 1: Previous Design Flow"><figcaption>Figure 1: Previous Design Flow</figcaption></figure>
-<figure><img src="img/fig-02.jpg" alt="Figure 2: Revised Design Flow"><figcaption>Figure 2: Revised Design Flow</figcaption></figure>
-<h2>Environment Setup</h2>
+<figure class="shot"><img alt="Figure 1: Previous Design Flow" src="img/fig-01.jpg"/><figcaption><b>Figure 1.</b> Previous Design Flow</figcaption></figure>
+<figure class="shot"><img alt="Figure 2: Revised Design Flow" src="img/fig-02.jpg"/><figcaption><b>Figure 2.</b> Revised Design Flow</figcaption></figure>
+<h2>2. Environment Setup</h2>
 <p>To replicate the implementation outlined in this project, you will need to install the following drivers in your MATLAB environment:</p>
 <ul><li><a href="https://www.mathworks.com/matlabcentral/fileexchange/53681-picoscope-support-toolbox" rel="noopener">PicoScope Support Toolbox: </a>This toolbox can be installed directly from MATLAB's <strong>Add-ons</strong> section. It provides essential support for integrating PicoScope functionality into MATLAB.</li><li><a href="https://www.mathworks.com/matlabcentral/fileexchange/40134-picoscope-2000-series-matlab-generic-instrument-driver" rel="noopener">PicoScope 2000 Series MATLAB Generic Instrument Driver</a> (according to your picoscope device): Also available in MATLAB's <strong>Add-ons</strong> section, this driver facilitates seamless communication with PicoScope devices.</li><li><a href="https://www.picotech.com/downloads" rel="noopener">Picoscope 7 SDK</a>: This software development kit must be downloaded and installed from the official <strong>Pico Technology Store</strong>. It enables advanced configuration and control of PicoScope devices.</li></ul>
 <p>Ensure you have these components set up correctly to proceed with the implementation.</p>
-<h2>MATLAB GUI Creation</h2>
+<h2>3. MATLAB GUI Creation</h2>
 <p>To get started with installing the required tools, follow these steps:</p>
-<ul><li>Open <strong>MATLAB</strong> and navigate to the <strong>menu bar</strong>.</li><li>Click on the <strong>Apps</strong> tab in the menu bar.</li><li>In the <strong>Apps</strong> menu, locate the option labeled <strong>Design App</strong>.</li><li>Click on <strong>Design App</strong> to proceed </li></ul>
-<figure><img src="img/fig-03.png" alt="Figure 3: Opening The Designer APP"><figcaption>Figure 3: Opening The Designer APP</figcaption></figure>
+<ul><li>Open <strong>MATLAB</strong> and navigate to the <strong>menu bar</strong>.</li><li>Click on the <strong>Apps</strong> tab in the menu bar.</li><li>In the <strong>Apps</strong> menu, locate the option labeled <strong>Design App</strong>.</li><li>Click on <strong>Design App</strong> to proceed</li></ul>
+<figure class="shot"><img alt="Figure 3: Opening The Designer APP" src="img/fig-03.png"/><figcaption><b>Figure 3.</b> Opening The Designer APP</figcaption></figure>
 <p>This action will launch the <strong>App Designer</strong> interface in MATLAB.</p>
 <ul><li>Once the <strong>App Designer</strong> opens, select the option <strong>Blank App</strong> to start with a new, customizable application template.</li><li>From here, you can begin designing and configuring your app as per the requirements of this project.</li></ul>
-<figure><img src="img/fig-04.png" alt="Figure 4: App Designer Interface"><figcaption>Figure 4: App Designer Interface</figcaption></figure>
+<figure class="shot"><img alt="Figure 4: App Designer Interface" src="img/fig-04.png"/><figcaption><b>Figure 4.</b> App Designer Interface</figcaption></figure>
 <p>In this step, you will add the necessary controls and functions to configure the Picoscope and receive data.</p>
 <p>On the left-hand side of the <strong>App Designer</strong>, you’ll find the <strong>Component Library. </strong>In the <strong>Component Library</strong>, search for the following components:</p>
 <ul><li><strong>Buttons</strong>: These will allow the user to trigger actions such as starting and stopping data acquisition.</li><li><strong>Axes</strong>: These will display the signal data and plots.</li><li><strong>Labels</strong>: These can be used to provide instructions or titles for your interface.</li></ul>
 <p>Drag and drop the following components onto your design canvas:</p>
 <ul><li><strong>Two buttons</strong>: one for starting the signal acquisition and another for stopping or resetting the process.</li><li><strong>Two axes</strong>: one for displaying the incoming signal data and the other for additional visualizations, such as frequency spectrum or processed data.</li><li><strong>Two labels</strong>: one to describe the first button (e.g., "Start Acquisition") and another for the second button (e.g., "Stop Acquisition").</li></ul>
 <p>By arranging these components on the canvas, you’ll create the user interface needed to interact with the PicoScope hardware.</p>
-<figure><img src="img/fig-05.png" alt="Figure 5: Adding Components"><figcaption>Figure 5: Adding Components</figcaption></figure>
+<figure class="shot"><img alt="Figure 5: Adding Components" src="img/fig-05.png"/><figcaption><b>Figure 5.</b> Adding Components</figcaption></figure>
 <p>Figure 6 shows the usage of these components.</p>
-<figure><img src="img/fig-06.jpg" alt="Figure 6: Component USAGE"><figcaption>Figure 6: Component USAGE</figcaption></figure>
+<figure class="shot"><img alt="Figure 6: Component USAGE" src="img/fig-06.jpg"/><figcaption><b>Figure 6.</b> Component USAGE</figcaption></figure>
 <p>In the <strong>App Designer</strong>, on the right-hand side, you'll find the <strong>Component Browser</strong> window. This is where you can customize the properties of each component you've added to your design.</p>
 <ul><li><strong>Select the component</strong> you want to modify (e.g., a button, axis, or label) by clicking on it in the <strong>Design View</strong>.</li><li>In the <strong>Component Browser</strong>, you'll see various options for customization. You can adjust:</li><li><strong>Size</strong>: Modify the width, height, and position of the component.</li><li><strong>Text</strong>: Change the text displayed on buttons or labels (e.g., change "Start" to "Start Acquisition").</li><li><strong>Font</strong>: Adjust the font type, size, and style for labels and buttons.</li><li><strong>Other Properties</strong>: Customize other settings such as colors, borders, and alignment to fit your design.</li></ul>
 <p>These options allow you to personalize the appearance and layout of your interface to enhance usability and presentation.</p>
-<figure><img src="img/fig-07.png" alt="Figure 7: App Designer Customization"><figcaption>Figure 7: App Designer Customization</figcaption></figure>
+<figure class="shot"><img alt="Figure 7: App Designer Customization" src="img/fig-07.png"/><figcaption><b>Figure 7.</b> App Designer Customization</figcaption></figure>
 <p>After customizing the components, my final design now looks like the one shown in <strong>Figure 8</strong>. This updated interface includes all the necessary controls, axes, and labels, tailored to the requirements of the project. The design is visually optimized for ease of use and functionality.</p>
-<figure><img src="img/fig-08.png" alt="Figure 8: APP Front-End"><figcaption>Figure 8: APP Front-End</figcaption></figure>
+<figure class="shot"><img alt="Figure 8: APP Front-End" src="img/fig-08.png"/><figcaption><b>Figure 8.</b> APP Front-End</figcaption></figure>
 <p>I have kept it as simple as possible. You can play around to make it more vibrant.</p>
-<h2>Adding Functionality To Our Front-End</h2>
+<h2>4. Adding Functionality To Our Front-End</h2>
 <p>Currently, our app is non-functional. Let's now add functionality to it.</p>
 <ul><li><strong>Click on Button 1</strong> in the <strong>Design View</strong> of the <strong>App Designer</strong> to select it.</li><li>In the <strong>Component Browser</strong> window on the right-hand side, scroll down and look for the <strong>Callbacks</strong> section.</li><li>Click on <strong>Callbacks</strong> to expand the options.</li><li>Find the callback function for <strong>Button 1</strong> (it should be labeled something like <code>Button1Pushed</code>).</li><li>Click the <strong>Add Callback</strong> button to create a new callback function for the button.</li></ul>
 <p>This callback function will be triggered when the user presses <strong>Button 1</strong>. You can now write the code inside this function to configure the PicoScope, start signal acquisition, or perform any other necessary task based on your project requirements.</p>
-<figure><img src="img/fig-09.png" alt="Figure 9: Adding Callbacks to button"><figcaption>Figure 9: Adding Callbacks to button</figcaption></figure>
+<figure class="shot"><img alt="Figure 9: Adding Callbacks to button" src="img/fig-09.png"/><figcaption><b>Figure 9.</b> Adding Callbacks to button</figcaption></figure>
 <p>Clicking on <strong>Add Callback</strong> will open the <strong>Code View</strong> in the <strong>App Designer</strong>, providing you with a space to enter your logic.</p>
 <p>In this view, you’ll see the auto-generated code for the callback function tied to <strong>Button 1</strong>. You can now write your specific logic inside this function. For example, you could add commands to configure the PicoScope, start data acquisition, or trigger any other action related to the hardware or the app's functionality.</p>
 <p>Additionally, <strong>App Designer</strong> automatically generates code for other components that you've added to your GUI (such as buttons, labels, and axes). You can edit this code as needed to implement your desired behavior, but the structure and functionality for basic component interactions are already set up for you.</p>
-<figure><img src="img/fig-10.png" alt="Figure 10"></figure>
+<figure class="shot"><img alt="Figure 10" src="img/fig-10.png"/></figure>
 <p>In the provided space, enter the following code. The code includes in-line comments to explain its functionality:</p>
-<pre><code>%To clear are instruments conncetions previously present in MATLAB workspaceinstrreset;%array to store voltage dataapp.VoltageData =[];app.timeData=[];%array to store sample countapp.sampleCount=0;% Used to make the label1 you added in your design to display% Replace StatusLabel with the name of your label1app.StatusLabel.Text = &#x27;Siganl generation started...&#x27;;app.sampleRate = 1000000;%load picoscope configurationsPS2000Config;%Conncet to picoscope deviceapp.ps2000DeviceObj = icdevice(&#x27;picotech_ps2000_generic.mdd&#x27;);connect(app.ps2000DeviceObj);% Signal Generator ConfigurationsigGenGroupObj = get(app.ps2000DeviceObj, &#x27;Signalgenerator&#x27;);sigGenGroupObj = sigGenGroupObj(1);set(sigGenGroupObj, &#x27;startFrequency&#x27;, 50000); % Frequency in Hzset(sigGenGroupObj, &#x27;offsetVoltage&#x27;, 400);%offset volatgeset(sigGenGroupObj, &#x27;peakToPeakVoltage&#x27;, 800); % Peak-to-peak voltage in mV[status.sigGenSimple] = invoke(sigGenGroupObj, &#x27;setSigGenBuiltInSimple&#x27;, ...ps2000Enuminfo.enPS2000WaveType.PS2000_SINE);serialPort = &#x27;/dev/ttyUSB1&#x27;;  % Replace with your correct portapp.serialObj = serial(serialPort, &#x27;BaudRate&#x27;, 115200, &#x27;Terminator&#x27;, &#x27;LF&#x27;, &#x27;Timeout&#x27;, 10);fopen(app.serialObj);  % Open the serial port% Real-time data collection loopwhile (ishandle(app.UIAxes) &amp;&amp; ~app.stopFlag) % Check if the figure is still opendata = fgetl(app.serialObj);if ischar(data)voltage = str2double(data);if ~isnan(voltage)app.sampleCount = app.sampleCount + 1;app.VoltageData = [app.VoltageData, voltage];app.timeData = [app.timeData, app.sampleCount];% Clear the previous plot and plot the new data replace UIAxes with your axes1 % nameplot(app.UIAxes, app.timeData, app.VoltageData, &#x27;-o&#x27;);xlabel(app.UIAxes, &#x27;Time (samples)&#x27;);ylabel(app.UIAxes, &#x27;Voltage (V)&#x27;);title(app.UIAxes, &#x27;Real-Time Voltage Data&#x27;);drawnow;% Perform FFT on VoltageDatan = length(app.VoltageData); % Number of samplesif n &gt;= 800 % Minimum number of samples to compute FFT (e.g., 1024)% Compute the FFTY = fft(app.VoltageData);f = (0:n-1)*(app.sampleRate/n);  % Frequency vector% Plot the FFT (amplitude spectrum)amplitude = abs(Y)/n; % Normalized amplitudefrequencyPlot = f(1:floor(n/2)); % Only the positive frequenciesamplitudePlot = amplitude(1:floor(n/2));% Plot the FFT on a different axis (frequency domain plot)% Replace UIAxes2 with the name of your second axesplot(app.UIAxes2, frequencyPlot, amplitudePlot);xlabel(app.UIAxes2, &#x27;Frequency (Hz)&#x27;);ylabel(app.UIAxes2, &#x27;Amplitude&#x27;);title(app.UIAxes2, &#x27;Frequency Spectrum&#x27;);drawnow;endendendend%replace label with name of your second labelapp.Label.Text = &#x27;Process has been stopped by user....&#x27;;</code></pre>
+<pre><code>%To clear are instruments conncetions previously present in MATLAB workspace
+instrreset;
+%array to store voltage data
+app.VoltageData =[];
+app.timeData=[];
+%array to store sample count
+app.sampleCount=0;
+% Used to make the label1 you added in your design to display
+% Replace StatusLabel with the name of your label1
+app.StatusLabel.Text = 'Siganl generation started...';
+app.sampleRate = 1000000;
+%load picoscope configurations
+PS2000Config;
+%Conncet to picoscope device
+app.ps2000DeviceObj = icdevice('picotech_ps2000_generic.mdd');
+connect(app.ps2000DeviceObj);
+% Signal Generator Configuration
+sigGenGroupObj = get(app.ps2000DeviceObj, 'Signalgenerator');
+sigGenGroupObj = sigGenGroupObj(1);
+set(sigGenGroupObj, 'startFrequency', 50000); % Frequency in Hz
+set(sigGenGroupObj, 'offsetVoltage', 400);%offset volatge
+set(sigGenGroupObj, 'peakToPeakVoltage', 800); % Peak-to-peak voltage in mV
+[status.sigGenSimple] = invoke(sigGenGroupObj, 'setSigGenBuiltInSimple', ...
+ps2000Enuminfo.enPS2000WaveType.PS2000_SINE);
+serialPort = '/dev/ttyUSB1';  % Replace with your correct port
+app.serialObj = serial(serialPort, 'BaudRate', 115200, 'Terminator', 'LF', 'Timeout', 10);
+fopen(app.serialObj);  % Open the serial port
+% Real-time data collection loop
+while (ishandle(app.UIAxes) &amp;&amp; ~app.stopFlag) % Check if the figure is still open
+data = fgetl(app.serialObj);
+if ischar(data)
+voltage = str2double(data);
+if ~isnan(voltage)
+app.sampleCount = app.sampleCount + 1;
+app.VoltageData = [app.VoltageData, voltage];
+app.timeData = [app.timeData, app.sampleCount];
+% Clear the previous plot and plot the new data replace UIAxes with your axes1 % name
+plot(app.UIAxes, app.timeData, app.VoltageData, '-o');
+xlabel(app.UIAxes, 'Time (samples)');
+ylabel(app.UIAxes, 'Voltage (V)');
+title(app.UIAxes, 'Real-Time Voltage Data');
+drawnow;
+% Perform FFT on VoltageData
+n = length(app.VoltageData); % Number of samples
+if n &gt;= 800 % Minimum number of samples to compute FFT (e.g., 1024)
+% Compute the FFT
+Y = fft(app.VoltageData);
+f = (0:n-1)*(app.sampleRate/n);  % Frequency vector
+% Plot the FFT (amplitude spectrum)
+amplitude = abs(Y)/n; % Normalized amplitude
+frequencyPlot = f(1:floor(n/2)); % Only the positive frequencies
+amplitudePlot = amplitude(1:floor(n/2));
+% Plot the FFT on a different axis (frequency domain plot)
+% Replace UIAxes2 with the name of your second axes
+plot(app.UIAxes2, frequencyPlot, amplitudePlot);
+xlabel(app.UIAxes2, 'Frequency (Hz)');
+ylabel(app.UIAxes2, 'Amplitude');
+title(app.UIAxes2, 'Frequency Spectrum');
+drawnow;
+end
+end
+end
+end
+%replace label with name of your second label
+app.Label.Text = 'Process has been stopped by user....';</code></pre>
 <p>In the above code, you may have noticed some variables are referenced as <code>app.*</code>. These variables are <strong>properties</strong> of the <strong>App</strong> class in MATLAB’s <strong>App Designer</strong>. The reason they are defined as <code>app.*</code> is that they are declared as properties in the <strong>Properties</strong> section of the GUI.</p>
 <p>By declaring these variables as properties, they become accessible by other functions within the GUI. This allows different functions (such as callback functions, data processing, and UI updates) to share and modify these variables.</p>
-<h2>How to Define Properties:</h2>
+<h3>How to Define Properties</h3>
 <p>Add Property in App Designer:</p>
 <ul><li>In the <strong>App Designer</strong>, go to the <strong>Code View</strong>.</li><li>In the <strong>Properties</strong> section of the <strong>Editor</strong> (usually located at the top of the code), click <strong>Add Property</strong>.</li></ul>
 <p>Space to Add Properties:</p>
 <ul><li>When you click <strong>Add Property</strong>, the editor will automatically provide a space in the <strong>Properties</strong> section where you can define these properties.</li></ul>
-<figure><img src="img/fig-11.png" alt="Figure 11"></figure>
+<figure class="shot"><img alt="Figure 11" src="img/fig-11.png"/></figure>
 <p>Once clicking to run my code the variables shown in Figure 10 need to be added.</p>
-<figure><img src="img/fig-12.png" alt="Figure 12"></figure>
+<figure class="shot"><img alt="Figure 12" src="img/fig-12.png"/></figure>
 <p>So now everything is setup, and Voilà, you can run the app.</p>
-<figure class="video"><iframe src="https://www.youtube.com/embed/2rChamPMxj8?rel=0" title="Hardware-In-Loop Simulation Demo" loading="lazy" allowfullscreen></iframe><figcaption>Hardware-In-Loop Simulation Demo</figcaption></figure>
-<p>Thank you for your time and attention. If you have any queries or need further assistance, feel free to reach out to me. I will be happy to help you. 😊</p>
-<p>Happy Learning and best of luck with your project! 🚀📚</p>
+<figure class="video"><iframe allowfullscreen="" loading="lazy" src="https://www.youtube.com/embed/2rChamPMxj8?rel=0" title="Hardware-In-Loop Simulation Demo"></iframe><figcaption>Hardware-In-Loop Simulation Demo</figcaption></figure>
+<p>Thank you for your time and attention. If you have any queries or need further assistance, feel free to reach out to me. I will be happy to help you.</p>
+<p>Happy Learning and best of luck with your project!</p>

@@ -1,7 +1,7 @@
 {
  "insights": [
   {
-   "after": "design",
+   "after": "3-design",
    "kind": "insight",
    "title": "Why converters moved to JESD204B",
    "html": "<p>A parallel LVDS interface needs a pair of pins per bit per converter, which doesn't scale to four 16-bit converters at hundreds of MS/s. JESD204B serialises the samples onto a few multi-gigabit lanes with 8b/10b encoding: far fewer pins, but you inherit a link to bring up. The lanes first synchronise (code-group sync), then align (ILAS), and in Subclass 1 a shared <b>SYSREF</b> pulse gives deterministic latency. Most \"no data\" problems on these boards are a link stuck in one of those stages.</p>"

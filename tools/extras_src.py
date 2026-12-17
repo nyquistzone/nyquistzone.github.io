@@ -116,7 +116,7 @@ X['rfsoc-part-1-first-tone'] = {
 # ------------------------------------------------------------------ ADRV9009 TX/RX
 X['adrv9009-zcu102-signal-tx-rx'] = {
     'insights': [
-        I('design', 'insight', 'Why converters moved to JESD204B',
+        I('3-design', 'insight', 'Why converters moved to JESD204B',
           'A parallel LVDS interface needs a pair of pins per bit per converter, which doesn\'t scale to four 16-bit converters at hundreds of MS/s. '
           'JESD204B serialises the samples onto a few multi-gigabit lanes with 8b/10b encoding: far fewer pins, but you inherit a link to bring up. '
           'The lanes first synchronise (code-group sync), then align (ILAS), and in Subclass 1 a shared <b>SYSREF</b> pulse gives deterministic latency. '
@@ -194,7 +194,7 @@ X['adrv9009-zcu102-digital-loopback'] = {
           'It works here because both sides stream continuously and their clocks come from the same clock chip, so the rates are locked. '
           'If the clocks were independent, a FIFO with both enables tied high would eventually overflow or underflow. General designs gate the write '
           'with the source\'s valid signal and the read with the FIFO\'s empty or almost-empty flag.'),
-        I('9-settiing-up-the-hardware', 'rule', 'Where to put your test tone',
+        I('9-setting-up-the-hardware', 'rule', 'Where to put your test tone',
           'The receiver covers LO ± half the bandwidth: with a 2 GHz LO and 200 MHz bandwidth, 1.9–2.1 GHz. Keep the tone tens of MHz away from the LO. '
           'Right at the LO sit the DC-offset and LO-leakage corrections, and close in is where the HB3 spur appears.'),
         I('conclusion', 'industry', 'From loopback to a real product',
@@ -280,22 +280,22 @@ X['adrv9009-zcu102-petalinux-build'] = {
 # ------------------------------------------------------------------ XADC
 X['zybo-z7-xadc-digitizing'] = {
     'insights': [
-        I('xadc-channels', 'pitfall', 'Know the XADC input range before connecting a generator',
+        I('5-xadc-channels', 'pitfall', 'Know the XADC input range before connecting a generator',
           'The XADC itself measures a <b>1 V</b> range: 0–1 V unipolar, or ±0.5 V bipolar. Check your board\'s analog front end: if the inputs aren\'t '
           'scaled down, anything above 1 V simply clips, and exceeding the pin\'s absolute maximum can damage the device. Set the generator\'s amplitude '
           'and offset with this in mind.'),
-        I('sampling-rates', 'rule', 'Pick the clocks backwards from the sample rate',
+        I('9-sampling-rates', 'rule', 'Pick the clocks backwards from the sample rate',
           'One conversion takes 26 ADCCLK cycles, so ADCCLK = 26 × <i>f</i><sub>s</sub>. Then choose DCLK = divider × ADCCLK. For 1 MS/s: ADCCLK = 26 MHz, '
           'which is why the design runs DCLK at 104 MHz with a divider of 4.'),
-        I('bandwidth-and-input-limitations', 'insight', 'With no anti-alias filter, everything above fs/2 folds back',
+        I('10-bandwidth-and-input-limitations', 'insight', 'With no anti-alias filter, everything above fs/2 folds back',
           'The Zybo\'s Pmod JA filter capacitors aren\'t fitted, so nothing stops high frequencies. At 1 MS/s a 600 kHz input appears at '
           '1000 − 600 = <b>400 kHz</b>, indistinguishable from a real 400 kHz tone. Keep test signals below 500 kHz, or fit the capacitors.'),
-        I('hardware-design', 'industry', 'Every streaming source needs a packetiser before DMA',
+        I('12-hardware-design', 'industry', 'Every streaming source needs a packetiser before DMA',
           'ADCs and sensors produce endless streams, but AXI DMA thinks in packets ended by TLAST. The counter-based TLAST generator built here is the '
           'standard answer. You will meet the same block in front of every DMA in an RFSoC or SDR design, often with the length set by software as it is here.'),
     ],
     'quizzes': [
-        quiz('sampling-rates', 'Check: XADC timing',
+        quiz('9-sampling-rates', 'Check: XADC timing',
              Q('In continuous mode a conversion takes 26 ADCCLK cycles. What ADCCLK gives 1 MS/s?',
                '26 MHz', ['1 MHz', '104 MHz', '13 MHz'],
                '26 cycles × 1 MS/s = 26 MHz.'),
@@ -329,11 +329,11 @@ X['zybo-z7-xadc-digitizing'] = {
 # ------------------------------------------------------------------ HIL
 X['zybo-z7-matlab-hardware-in-the-loop'] = {
     'insights': [
-        I('environment-setup', 'insight', 'What makes it "hardware in the loop"',
+        I('2-environment-setup', 'insight', 'What makes it "hardware in the loop"',
           'The real hardware, here the Zybo\'s ADC and DMA chain, sits inside a loop driven by MATLAB. The same script generates the stimulus, '
           'captures the response and analyses it. A test becomes a repeatable script rather than a sequence of manual clicks, which is what lets '
           'you sweep amplitudes and frequencies, or rerun a regression after every hardware change.'),
-        I('adding-functionality-to-our-front-end', 'pitfall', 'Release the serial port when the app closes',
+        I('4-adding-functionality-to-our-front-end', 'pitfall', 'Release the serial port when the app closes',
           'A <code>serialport</code> object holds the COM port until it is deleted. Keep it as an app property and delete it in the figure\'s '
           '<code>CloseRequestFcn</code>; otherwise the port stays locked and the next run fails until MATLAB restarts.'),
         I('how-to-define-properties', 'rule', 'Window before the FFT',
@@ -361,7 +361,7 @@ X['zybo-z7-matlab-hardware-in-the-loop'] = {
 # ------------------------------------------------------------------ Vitis Model Composer
 X['vitis-model-composer-ip-core'] = {
     'insights': [
-        I('envelope-detection', 'insight', 'Why squaring finds a pulse of unknown frequency',
+        I('5-envelope-detection', 'insight', 'Why squaring finds a pulse of unknown frequency',
           'Squaring a tone gives (<i>A</i>·cos ω<i>t</i>)² = <i>A</i>²/2 + <i>A</i>²/2·cos 2ω<i>t</i>. A low-pass filter keeps the <i>A</i>²/2 term, which '
           'depends on the pulse\'s power and not on its frequency. That is why the same detector works for any part of the chirp.'),
         I('gateway-in-out', 'insight', 'Gateway In is where doubles become hardware',
@@ -379,7 +379,7 @@ X['vitis-model-composer-ip-core'] = {
           'after integration before trusting the numbers.'),
     ],
     'quizzes': [
-        quiz('envelope-detection', 'Check: envelope detection',
+        quiz('5-envelope-detection', 'Check: envelope detection',
              Q('Why square the signal before low-pass filtering?',
                'It creates a low-frequency term proportional to power, whatever the carrier frequency',
                ['It removes the noise', 'It doubles the sample rate', 'It converts the signal to fixed point'],

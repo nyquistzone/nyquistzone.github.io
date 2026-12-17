@@ -1,72 +1,73 @@
-<h2>Introduction</h2>
-<p>It all started after a “simple” HDL tweak — you know, just adding one tiny custom IP and an extra DMA. Vivado was happy, bitstream generated, and the ZCU102 lights were blinking like a disco.Then came the real boss fight: <strong>getting Linux to boot</strong>.</p>
+<h2>1. Introduction</h2>
+<p>It all started after a “simple” HDL tweak — you know, just adding one tiny custom IP and an extra DMA. Vivado was happy, bitstream generated, and the ZCU102 lights were blinking like a disco. Then came the real boss fight: <strong>getting Linux to boot</strong>.</p>
 <p>Petalinux, ever so dramatic, threw warnings, dependency tantrums, and a “device-tree mismatch” that could make any engineer question their life choices.</p>
-<p>If this story feels familiar — congratulations, you’ve entered the elite club of engineers customizing Analog Devices’ ADRV9009 platform. 🥂</p>
-<p>This tutorial is your roadmap to sanity:We’ll rebuild the <strong>Linux image</strong> for the <strong>ADRV9009 + ZCU102</strong> using <strong>Vivado and Petalinux 2024.2</strong>, tuned perfectly for your <strong>custom HDL design</strong> — no hidden scripts, no black magic, just clean, reproducible steps.</p>
-<h2>🧭 2. Overview: What We’re Building</h2>
-<p>So, what’s the mission?We’re not here to write a kernel from scratch or summon the Linux gods — we just want a <strong>stable, bootable Petalinux image</strong> that works seamlessly with a <strong>custom HDL design</strong> based on Analog Devices’ <strong>ADRV9009 + ZCU102 reference design</strong>.</p>
-<h2>🎯 Ob jective</h2>
+<p>If this story feels familiar — congratulations, you’ve entered the elite club of engineers customizing Analog Devices’ ADRV9009 platform.</p>
+<p>This tutorial is your roadmap to sanity: We’ll rebuild the <strong>Linux image</strong> for the <strong>ADRV9009 + ZCU102</strong> using <strong>Vivado and Petalinux 2024.2</strong>, tuned perfectly for your <strong>custom HDL design</strong> — no hidden scripts, no black magic, just clean, reproducible steps.</p>
+<h2>2. Overview: What We’re Building</h2>
+<p>So, what’s the mission? We’re not here to write a kernel from scratch or summon the Linux gods — we just want a <strong>stable, bootable Petalinux image</strong> that works seamlessly with a <strong>custom HDL design</strong> based on Analog Devices’ <strong>ADRV9009 + ZCU102 reference design</strong>.</p>
+<h3>Objective</h3>
 <p>To rebuild a <strong>Linux image (BOOT.BIN + image.ub)</strong> compatible with your <strong>modified HDL project</strong>, which includes:</p>
-<p>ADRV9009 transceiver chain</p>
 <ul><li>ADRV9009 transceiver chain</li><li>Custom IP blocks (AXI Streaming Interface)</li><li>An additional ADI DMA IP (AXI Memory Mapped Interface)</li><li>Zynq UltraScale+ MPSoC (ZCU102)</li></ul>
 <p>At the end, you’ll have:</p>
 <ul><li>A <strong>bootable SD card</strong> that runs Linux on your hardware</li><li>The <strong>IIO drivers</strong> loaded correctly for your RF frontend</li></ul>
-<h2>🧰 To ols &amp; Environment</h2>
-<figure><img src="img/fig-01.png" alt="Figure 1: Tools and Environment"><figcaption>Figure 1: Tools and Environment</figcaption></figure>
-<blockquote>💡 Pr<em>o tip: A</em>lways match your Vivado and Petalinux versions — mixing toolchains is like cross-threading a BNC connector: it might fit, but you’ll regret it later.</blockquote>
-<h2>🧩 En d Goal</h2>
+<h3>Tools &amp; Environment</h3>
+<figure class="shot"><img alt="Figure 1: Tools and Environment" src="img/fig-01.png"/><figcaption><b>Figure 1.</b> Tools and Environment</figcaption></figure>
+<div class="box tip"><b>Tip</b><p>Always match your Vivado and Petalinux versions — mixing toolchains is like cross-threading a BNC connector: it might fit, but you’ll regret it later.</p></div>
+<h3>End Goal</h3>
 <p>By the end of this tutorial, you’ll have a <strong>verified Linux image</strong> that:</p>
 <ul><li>Boots successfully on your <strong>customized HDL design</strong></li><li>Recognizes <strong>ADRV9009, SPI, IIO, and DMA devices</strong></li><li>Enables <strong>debugging, streaming, and user-space testing</strong></li></ul>
-<h2>⚙️ 3. Prerequisites</h2>
+<h2>3. Prerequisites</h2>
 <p>Before proceeding, ensure only these two things are ready:</p>
-<p>✅ <strong>Petalinux 2024.2</strong> is installed and its environment is sourced</p>
-<p>✅ The <strong>custom HDL hardware (.xsa)</strong> file (with bitstream) is exported from Vivado</p>
+<ul><li><strong>Petalinux 2024.2</strong> is installed and its environment is sourced</li><li>The <strong>custom HDL hardware (.xsa)</strong> file (with bitstream) is exported from Vivado</li></ul>
 <p>That’s it — you’re ready for the build.</p>
-<h2>🧰 4. Setting Up the Environment</h2>
+<h2>4. Setting Up the Environment</h2>
 <p>With your <code>.xsa</code> ready and Petalinux installed, it’s time to prepare the build workspace.</p>
-<p>🗂️ C<strong>reate a Working Directory</strong></p>
+<h3>Create a Working Directory</h3>
 <p>First of all lets create a parent folder this folder will have all the image build stuff and the cloned meta-adi layer folder and than move into this folder.</p>
-<pre><code>saqib@saqib:~/Desktop/resources/RF_EMBEDDED$ mkdir drx-plinuxsaqib@saqib:~/Desktop/resources/RF_EMBEDDED$ cd drx-plinux</code></pre>
-<p>🌐 S<strong>ource the Petalinux Environment</strong></p>
+<pre><code>saqib@saqib:~/Desktop/resources/RF_EMBEDDED$ mkdir drx-plinux
+saqib@saqib:~/Desktop/resources/RF_EMBEDDED$ cd drx-plinux</code></pre>
+<h3>Source the Petalinux Environment</h3>
 <p>Now source the petalinux tool chain into this folder specifically <a href="http://settings.sh" rel="noopener">settings.sh</a> file in petalinux installed directory.</p>
-<figure><img src="img/fig-02.png" alt="Figure 2: Petalinux Log"><figcaption>Figure 2: Petalinux Log</figcaption></figure>
-<p>🌐 C<strong>loning Required Repositories</strong></p>
+<figure class="shot"><img alt="Figure 2: Petalinux Log" src="img/fig-02.png"/><figcaption><b>Figure 2.</b> Petalinux Log</figcaption></figure>
+<h3>Cloning Required Repositories</h3>
 <p>Now clone the meta-adi yocto layer by analog devices to the parent folder</p>
 <pre><code>saqib@saqib:~/Desktop/resources/RF_EMBEDDED/drx-plinux$ git clone https://github.com/analogdevicesinc/meta-adi.git</code></pre>
-<figure><img src="img/fig-03.png" alt="Figure 3: Cloning meta-adi"><figcaption>Figure 3: Cloning meta-adi</figcaption></figure>
-<p>🧩 C<strong>reate a New Petalinux Project</strong></p>
+<figure class="shot"><img alt="Figure 3: Cloning meta-adi" src="img/fig-03.png"/><figcaption><b>Figure 3.</b> Cloning meta-adi</figcaption></figure>
+<h3>Create a New Petalinux Project</h3>
 <p><strong>Inside</strong> your parent folder now create a petalinux project</p>
-<pre><code>petalinux-create project --template &lt;PLATFORM&gt; -n &lt;PROJECT_NAME&gt;, where &lt;PLATFORM&gt; is:	* zynqMP (for UltraScale + MPSoC)	* zynq (for Zynq)	* microblaze (for MicroBlaze)</code></pre>
-<figure><img src="img/fig-04.png" alt="Figure 4: Project Creation"><figcaption>Figure 4: Project Creation</figcaption></figure>
-<h2>⚙️ 5. Building the Linux Image with Custom Hardware</h2>
-<p>(a) ⚙️ <strong>Now lets start building at this point I am assuming your.xsa file from your vivado is succesfully built.</strong></p>
+<pre><code>petalinux-create project --template &lt;PLATFORM&gt; -n &lt;PROJECT_NAME&gt;, where &lt;PLATFORM&gt; is:
+	* zynqMP (for UltraScale + MPSoC)
+	* zynq (for Zynq)
+	* microblaze (for MicroBlaze)</code></pre>
+<figure class="shot"><img alt="Figure 4: Project Creation" src="img/fig-04.png"/><figcaption><b>Figure 4.</b> Project Creation</figcaption></figure>
+<h2>5. Building the Linux Image with Custom Hardware</h2>
+<h3>(a) Import the Hardware and Add the ADI Layer</h3><p><strong>Now lets start building at this point I am assuming your.xsa file from your vivado is succesfully built.</strong></p>
 <pre><code>petalinux-config --get-hw-description=&lt;path to .xsa file&gt;</code></pre>
-<blockquote>💡 Ti<strong>p: M</strong>ake sure you point to the fo<strong>lder containing t</strong>he.x<code>sa f</code>ile —no<strong>t the.x</strong><strong><code>sa f</code></strong><strong>ile itself. </strong>Otherwise, you’ll hit the SD<strong>T error I</strong>ntroduced in AMD Xilinx’s newer Petalinux build workflow.</blockquote>
+<div class="box tip"><b>Tip</b><p>Make sure you point to the folder containing the.x<code>sa f</code>ile —not the.x <code>sa f</code>ile itself. Otherwise, you’ll hit the SDT error Introduced in AMD Xilinx’s newer Petalinux build workflow.</p></div>
 <p>in my case the command was like this:</p>
 <pre><code>saqib@saqib:~/Desktop/resources/RF_EMBEDDED/drx-plinux/drx-plinux-img$ petalinux-config --get-hw-description=/home/saqib/Desktop/resources/RF_EMBEDDED/hdl-main/projects/adrv9009/zcu102_em1_DRX_v3_data_notlast_corrections</code></pre>
 <p>This opens the <strong>Petalinux System Configuration GUI</strong>, as shown in <em>Figure 5</em>.Navigate to <strong>Yocto Settings → User Layers → user layer 0 (New)</strong> and enter the path to your cloned repository:</p>
 <p><code>../meta-adi/meta-adi-xilinx</code></p>
 <p>Then <strong>Save</strong> and <strong>Exit</strong> to apply the changes. The complete flow is illustrated in the figures below.</p>
-<figure><img src="img/fig-05.png" alt="Figure 5: Petalinux System Config (a)"><figcaption>Figure 5: Petalinux System Config (a)</figcaption></figure>
-<figure><img src="img/fig-06.png" alt="Figure 6: Yocto Settings"><figcaption>Figure 6: Yocto Settings</figcaption></figure>
-<figure><img src="img/fig-07.png" alt="Figure 7: Adding User Layer"><figcaption>Figure 7: Adding User Layer</figcaption></figure>
-<p>💡 T<strong>op Tips:</strong></p>
-<p>Most settings are configured automatically based on the hardware design details specified in the XSA. The main hardware configuration settings that I find myself updating in the majority of my PetaLinux projects is under the <strong>Image Packaging Configuration</strong> tab. This is where the root filesystem type and relevant boot settings are configured. Especially for ZynqMP-based designs, my root filesystem lives on an SD card. And I also want it to be persistent (ie - it keeps changes made between power cycling). So under <strong>Root Filesystem type</strong>, change it to <strong>EXT4 (SD/eMMC/SATA/USB)</strong>.📷</p>
-<figure><img src="img/fig-08.png" alt="Figure 8: Select Image Packaging Configuration"><figcaption>Figure 8: Select Image Packaging Configuration</figcaption></figure>
-<figure><img src="img/fig-09.png" alt="Figure 9: Selecting Root File System"><figcaption>Figure 9: Selecting Root File System</figcaption></figure>
-<figure><img src="img/fig-10.png" alt="Figure 10: Selecting EXT4"><figcaption>Figure 10: Selecting EXT4</figcaption></figure>
+<figure class="shot"><img alt="Figure 5: Petalinux System Config (a)" src="img/fig-05.png"/><figcaption><b>Figure 5.</b> Petalinux System Config (a)</figcaption></figure>
+<figure class="shot"><img alt="Figure 6: Yocto Settings" src="img/fig-06.png"/><figcaption><b>Figure 6.</b> Yocto Settings</figcaption></figure>
+<figure class="shot"><img alt="Figure 7: Adding User Layer" src="img/fig-07.png"/><figcaption><b>Figure 7.</b> Adding User Layer</figcaption></figure>
+<div class="box tip"><b>Tip</b><p>Most settings are configured automatically based on the hardware design details specified in the XSA. The main hardware configuration settings that I find myself updating in the majority of my PetaLinux projects is under the <strong>Image Packaging Configuration</strong> tab. This is where the root filesystem type and relevant boot settings are configured. Especially for ZynqMP-based designs, my root filesystem lives on an SD card. And I also want it to be persistent (ie - it keeps changes made between power cycling). So under <strong>Root Filesystem type</strong>, change it to <strong>EXT4 (SD/eMMC/SATA/USB)</strong>.</p></div>
+<figure class="shot"><img alt="Figure 8: Select Image Packaging Configuration" src="img/fig-08.png"/><figcaption><b>Figure 8.</b> Select Image Packaging Configuration</figcaption></figure>
+<figure class="shot"><img alt="Figure 9: Selecting Root File System" src="img/fig-09.png"/><figcaption><b>Figure 9.</b> Selecting Root File System</figcaption></figure>
+<figure class="shot"><img alt="Figure 10: Selecting EXT4" src="img/fig-10.png"/><figcaption><b>Figure 10.</b> Selecting EXT4</figcaption></figure>
 <p>Figure 11 shows the log you should expect after you save and exit.</p>
-<figure><img src="img/fig-11.png" alt="Figure 11: Petalinux Log"><figcaption>Figure 11: Petalinux Log</figcaption></figure>
-<p>(b) <strong>Up to this point</strong>, we’ve successfully added the meta-adi-xilinx Yocto user layer. Now, we need to update the default device tree configuration by pointing the kernel to the correct.dts file. You can do this directly from the terminal using the following command:</p>
+<figure class="shot"><img alt="Figure 11: Petalinux Log" src="img/fig-11.png"/><figcaption><b>Figure 11.</b> Petalinux Log</figcaption></figure>
+<h3>(b) Select the Device Tree</h3><p><strong>Up to this point</strong>, we’ve successfully added the meta-adi-xilinx Yocto user layer. Now, we need to update the default device tree configuration by pointing the kernel to the correct.dts file. You can do this directly from the terminal using the following command:</p>
 <p><code>echo "KERNEL_DTB=\"${dts_to_use}\"" &gt;&gt; project-spec/meta-user/conf/petalinuxbsp.conf</code></p>
 <p>This ensures the Petalinux build uses your intended <strong>device tree blob (DTB)</strong> for the ADRV9009 + ZCU102 design.</p>
 <p>In this example, for the <strong>Analog Devices ADRV9009 + ZCU102 reference design</strong>, the device tree file I’m using is:</p>
 <p><code>zynqmp-zcu102-rev10-adrv9009-jesd204-fsm</code></p>
-<blockquote><strong>💡 Note :  Ma</strong>ke sure no<strong>t to include any file extension (</strong>like.d<code>ts o</code>r.d<code>tb) </code>at the end of the name — only the base filename.</blockquote>
+<div class="box note"><b>Note</b><p>Make sure not to include any file extension (like.d<code>ts o</code>r.d<code>tb) </code>at the end of the name — only the base filename.</p></div>
 <p>The figure below shows the exact terminal command used in my setup.</p>
-<pre><code>saqib@saqib:~/Desktop/resources/RF_EMBEDDED/drx-plinux/drx-plinux-img$ echo &quot;KERNEL_DTB=\&quot;$zynqmp-zcu102-rev10-adrv9009-jesd204-fsm\&quot;&quot; &gt;&gt; project-spec/meta-user/conf/petalinuxbsp.conf</code></pre>
-<blockquote>⚠️ <strong>Important:</strong> After running the command, open the file <code>project-spec/meta-user/conf/petalinuxbsp.conf</code> and <strong>verify that the full device tree name was added correctly</strong>.Sometimes parts of the name may get truncated, which can lead to endless <em>“no file found”</em> errors during the build — so it’s worth double-checking!</blockquote>
-<p><strong>🧠 (c) The “Fun” Part — Custom Device Tree Modifications</strong></p>
+<pre><code>saqib@saqib:~/Desktop/resources/RF_EMBEDDED/drx-plinux/drx-plinux-img$ echo "KERNEL_DTB=\"$zynqmp-zcu102-rev10-adrv9009-jesd204-fsm\"" &gt;&gt; project-spec/meta-user/conf/petalinuxbsp.conf</code></pre>
+<div class="box warn"><b>Important</b><p>After running the command, open the file <code>project-spec/meta-user/conf/petalinuxbsp.conf</code> and <strong>verify that the full device tree name was added correctly</strong>.Sometimes parts of the name may get truncated, which can lead to endless <em>“no file found”</em> errors during the build — so it’s worth double-checking!</p></div>
+<h3>(c) The “Fun” Part — Custom Device Tree Modifications</h3>
 <p>Alright, now comes the <strong>most “enjoyable” part</strong> of the process — editing the device tree.</p>
 <p>To start, we’ll intentionally <strong>let the first build fail</strong> (yes, on purpose). This generates a <code>pl.dtsi</code> file — an auto-generated device tree created by Petalinux based on your <code>.xsa</code>.</p>
 <p>Now, here’s the catch: while AMD/Xilinx does a fine job handling <em>their own</em> IPs, everything else… let’s just say Petalinux’s guesses for third-party blocks can be <em>optimistic at best</em>.</p>
@@ -76,120 +77,123 @@
 <ul><li>Inspect what nodes Petalinux generated.</li><li>Remove the incorrect ones using a cleanup file.</li><li>Add the correct ADI device tree nodes in the <code>system-user.dtsi</code> file — the one that sits on top of everything else.</li></ul>
 <p>Because nothing says “custom embedded Linux” like deleting half of what your tools just proudly built.</p>
 <p>In your project directory navigate to build folder and type</p>
-<pre><code>cd buildpetalinux-build</code></pre>
-<p>From here on, grab a <strong>☕ large cup of coffee (or three)</strong> — this part’s going to be a marathon. 🏃‍♂️💻Errors will pop up like whack-a-moles 🎯, but don’t worry — we’ll hunt them down one by one until Petali<strong>nux finally waves the white flag and builds. 🚩🔥❌</strong> Err<strong>or 1: License Checksum Mismatch</strong></p>
+<pre><code>cd build
+petalinux-build</code></pre>
+<p>From here on, grab a <strong> large cup of coffee (or three)</strong> — this part’s going to be a marathon. Errors will pop up like whack-a-moles, but don’t worry — we’ll hunt them down one by one until Petalinux finally waves the white flag and builds.</p><h4>Error 1: License Checksum Mismatch</h4>
 <p><code>ERROR: jesd-status-dev-r0 do_populate_lic: QA Issue: jesd-status: The LIC_FILES_CHKSUM does not match for file://LICENSE.txt;md5=38c01601d5c4b84986a8f48ece946aa1<br/>jesd-status: The new md5 checksum is 982e522e7ec5a0beed8de5114ebfea50</code></p>
 <p>Ah yes — the classic <strong><code>LIC_FILES_CHKSUM</code></strong><strong> mismatch</strong>.This usually happens when the license text in the package was updated but the recipe still references the old checksum.</p>
-<p>🩹 Fi<strong>x: S</strong>imply copy the ne<em>w M</em>D5 checksum shown in the error log and replace the old one in the recipe file causing the issue.</p>
+<p>Fix: Simply copy the new MD5 checksum shown in the error log and replace the old one in the recipe file causing the issue.</p>
 <p>In my case, the error pointed to:</p>
 <p><code>meta-adi/meta-adi-xilinx/recipes-support/jesd-status/jesd-status_dev.b</code></p>
 <p>So, I opened the <code>.bb</code> file and replaced the outdated MD5 with the new one:</p>
 <p><code>LIC_FILES_CHKSUM = "file://LICENSE.txt;md5=982e522e7ec5a0beed8de5114ebfea50"</code></p>
-<p>Repeat this for any other packages showing the same issue.It’s one of those harmless “welcome to Yocto” moments — tedious, but part of the initiation. 😅Moreover do not cancel the build even if it is continuing with some other tasks</p>
-<p>❌ <strong>Error 2: Fetch Error</strong></p>
+<p>Repeat this for any other packages showing the same issue. It’s one of those harmless “welcome to Yocto” moments — tedious, but part of the initiation. Moreover do not cancel the build even if it is continuing with some other tasks</p>
+<h4>Error 2: Fetch Error</h4>
 <p><code>ERROR: linux-xlnx-6.6.40-adi-v2025.1+git-r0 do_fetch: Fetcher failure: <br/>Fetch command export PSEUDO_DISABLED=1; export SSL_CERT_DIR=...</code></p>
-<p>This one’s the classic <strong>“fetcher failure”</strong> — basically Petalinux’s way of saying <em>“I couldn’t reach the internet, please fix your Wi-Fi.”</em> 🌐</p>
-<p><strong>🩹 Fix:J</strong>ust make sure you have a stable internet connection and then re-run the build:</p>
+<p>This one’s the classic <strong>“fetcher failure”</strong> — basically Petalinux’s way of saying <em>“I couldn’t reach the internet, please fix your Wi-Fi.”</em></p>
+<p>Fix: Just make sure you have a stable internet connection and then re-run the build:</p>
 <p><code>petalinux-build</code></p>
-<p>Nine times out of ten, this one vanishes the moment your connection behaves — no deep debugging required. ☕</p>
-<p>❌ <strong>Error 3: Kernel Version Sanity Check Failed</strong></p>
+<p>Nine times out of ten, this one vanishes the moment your connection behaves — no deep debugging required.</p>
+<h4>Error 3: Kernel Version Sanity Check Failed</h4>
 <p><code>ERROR: linux-xlnx-6.6.40-adi-v2025.1+git-r0 do_kernel_version_sanity_check: <br/>Package Version (6.6.40-adi-v2025.1+git) does not match the kernel being built (6.12). <br/>Please update the PV variable to match the kernel source or set <br/>KERNEL_VERSION_SANITY_SKIP="1" in your recipe.</code></p>
 <p>Ah, the <strong>infamous kernel version mismatch</strong> — Petalinux’s way of reminding us that it likes everything to match perfectly (even when it doesn’t matter).</p>
-<p>🩹 Fi<strong>x:T</strong>his one’s harmless. The kernel version in your build environment and the one specified in the recipe just don’t line up.To silence the warning (and keep your sanity intact), simply add this line to your Linux recipe file:</p>
+<p>Fix: This one’s harmless. The kernel version in your build environment and the one specified in the recipe just don’t line up. To silence the warning (and keep your sanity intact), simply add this line to your Linux recipe file:</p>
 <p><code>KERNEL_VERSION_SANITY_SKIP = "1"</code></p>
 <p>You’ll find the right recipe location mentioned in the last line of the error log — for example:</p>
 <p><code>meta-xilinx/meta-xilinx-core/recipes-kernel/linux/linux-xlnx_6.6.40-v2024.2.bb</code></p>
 <p>After editing, save the file and rebuild:</p>
 <p><code>petalinux-build</code></p>
-<p>Petalinux will happily stop complaining about version mismatches — because sometimes, ignorance <em>is</em> bliss. 😏</p>
-<p>🧩 (<strong>d) Modifying the Device Tree</strong></p>
-<p>Finally — the build fails.Good news: that’s <em>exactly</em> what we wanted.Why? Because this failure generates the <strong><code>pl.dtsi</code></strong> file — the auto-generated device tree derived from your <code>.xsa</code>.</p>
+<p>Petalinux will happily stop complaining about version mismatches — because sometimes, ignorance <em>is</em> bliss.</p>
+<h3>(d) Modifying the Device Tree</h3>
+<p>Finally — the build fails. Good news: that’s <em>exactly</em> what we wanted. Why? Because this failure generates the <strong><code>pl.dtsi</code></strong> file — the auto-generated device tree derived from your <code>.xsa</code>.</p>
 <p>In my customized <strong>ADRV9009 + ZCU102</strong> reference design, I added:</p>
-<ul><li>🧮 AX<strong>I-Stream-based DSP IP, </strong>and</li><li>⚙️ <strong>ADI AXI-DMA Controller IP</strong> (memory-mapped).</li></ul>
-<p>When Petalinux created the device tree, the new DMA got tied to a clock named <code>misc_clk_0</code>.But ADI’s Yocto layer includes a cleanup mechanism that deletes many auto-generated nodes — including this clock.Result: <strong>build failure</strong>. (Figure 12 shows the “misc_clk_0 not found” error.)</p>
-<figure><img src="img/fig-12.png" alt="Figure 12: Build error"><figcaption>Figure 12: Build error</figcaption></figure>
-<p>🧠 What’s the Goal?</p>
+<ul><li>AXI-Stream-based DSP IP, and</li><li><strong>ADI AXI-DMA Controller IP</strong> (memory-mapped).</li></ul>
+<p>When Petalinux created the device tree, the new DMA got tied to a clock named <code>misc_clk_0</code>.But ADI’s Yocto layer includes a cleanup mechanism that deletes many auto-generated nodes — including this clock. Result: <strong>build failure</strong>. (Figure 12 shows the “misc_clk_0 not found” error.)</p>
+<figure class="shot"><img alt="Figure 12: Build error" src="img/fig-12.png"/><figcaption><b>Figure 12.</b> Build error</figcaption></figure>
+<h4>What’s the Goal?</h4>
 <p>We’ll follow ADI’s clean-up flow to make our custom hardware play nicely:</p>
 <ul><li>Generate <code>pl.dtsi</code> (done — via the failed build).</li><li>Identify your custom IP nodes in it.</li><li>Explicitly <strong>delete</strong> those nodes through ADI’s <em>pl-delete</em> files.</li><li>Add <strong>correct, hand-written versions</strong> of those nodes in <code>system-user.dtsi</code>.</li></ul>
-<p><strong>🔍 Step 1 – Identify Custom Nodes</strong></p>
+<h4>Step 1 – Identify Custom Nodes</h4>
 <p>Navigate to:</p>
 <p><code>components/plnx_workspace/device-tree/device-tree/</code></p>
 <p>Open <code>pl.dtsi</code> and find nodes that belong to your custom IPs.In my case:</p>
 <p><code>axi_dmac_0: axi_dmac@80000000 {<br/>    clock-names = "m_dest_axi_aclk", "s_axi_aclk", "s_axis_aclk";<br/>    clocks = &lt;&amp;zynqmp_clk 72&gt;, &lt;&amp;zynqmp_clk 71&gt;, &lt;&amp;misc_clk_0&gt;;<br/>    compatible = "xlnx,axi-dmac-1.0";<br/>    reg = &lt;0x0 0x80000000 0x0 0x10000&gt;;<br/>};</code></p>
 <p>This is our auto-generated node we’ll soon replace with a clean one.</p>
-<p><strong>🧹 Step 2 – Add Node to ADI’s Delete List</strong></p>
+<h4>Step 2 – Add Node to ADI’s Delete List</h4>
 <p>Go to the ADI layer:</p>
 <p><code>meta-adi/meta-adi-xilinx/recipes-bsp/device-tree/files/</code>Open:</p>
 <p><code><a href="http://pl-delete-nodes-zynqmp-zcu102-rev10-adrv9009-jesd204-fsm.dtsi" rel="noopener">pl-delete-nodes-zynqmp-zcu102-rev10-adrv9009-jesd204-fsm.dtsi</a></code></p>
 <p>At the top you’ll see an include such as:</p>
 <p><code>/include/ "pl-delete-nodes-zynqmp-zcu102-hdl-adrv9009.dtsi"</code></p>
-<p>That second file actually contains the delete commands.Open <strong><code>pl-delete-nodes-zynqmp-zcu102-hdl-adrv9009.dtsi</code></strong> and <strong>add</strong> your node’s delete line:</p>
+<p>That second file actually contains the delete commands. Open <strong><code>pl-delete-nodes-zynqmp-zcu102-hdl-adrv9009.dtsi</code></strong> and <strong>add</strong> your node’s delete line:</p>
 <p><code>/delete-node/ &amp;axi_dmac_0;</code></p>
-<p>✅ <strong>Why:</strong> this tells Petalinux to <em>remove the autogenerated DMA node</em> from <code>pl.dtsi</code> during build.Later, we’ll re-add a properly defined version in <code>system-user.dtsi</code>.</p>
+<p><strong>Why:</strong> this tells Petalinux to <em>remove the autogenerated DMA node</em> from <code>pl.dtsi</code> during build. Later, we’ll re-add a properly defined version in <code>system-user.dtsi</code>.</p>
 <p><em>(Figure 13 shows the modified delete-node file.)</em></p>
-<figure><img src="img/fig-13.png" alt="Figure 13: Final delete node file"><figcaption>Figure 13: Final delete node file</figcaption></figure>
-<p><strong>🧩 Step 3 – Add Clean Node in system-user.dtsi</strong></p>
+<figure class="shot"><img alt="Figure 13: Final delete node file" src="img/fig-13.png"/><figcaption><b>Figure 13.</b> Final delete node file</figcaption></figure>
+<h4>Step 3 – Add Clean Node in system-user.dtsi</h4>
 <p>Now edit:</p>
 <p><code>project-spec/meta-user/recipes-bsp/device-tree/files/system-user.dtsi</code></p>
 <p>Append your new DMA node under the <code>rest</code> of content:</p>
 <p><code>/include/ "system-conf.dtsi"<br/>/ {<br/>};<br/><br/>&amp;fpga_axi {<br/>    pdm_dmac: dma-controller@8000000 {<br/>        compatible = "adi,axi-dmac-1.00.a";<br/>        reg = &lt;0x8000000 0x10000&gt;;   // Base address and size<br/>        dma-controller;<br/>        interrupts-extended = &lt;&gt;;<br/>        #dma-cells = &lt;1&gt;;<br/>        #clock-cells = &lt;0&gt;;<br/>        dma-coherent;<br/>        clocks = &lt;&amp;zynqmp_clk 73&gt;;<br/>    };<br/>};</code></p>
-<blockquote>💡 Ti<strong>p:T</strong>his top-level file overrides the deleted nodes and injects your clean definitions at build time.It’s how ADI layers remain modular — everything custom goes here, never directly inside pl<code>.dtsi.</code></blockquote>
-<p><strong>✅ Final Notes</strong></p>
+<div class="box tip"><b>Tip</b><p>This top-level file overrides the deleted nodes and injects your clean definitions at build time. It’s how ADI layers remain modular — everything custom goes here, never directly inside pl<code>.dtsi.</code></p></div>
+<h4>Final Notes</h4>
 <ul><li>Deleting in <code>pl-delete-nodes...</code> ensures ADI’s cleanup doesn’t resurrect the wrong auto-generated config.</li><li>Adding to <code>system-user.dtsi</code> ensures Linux sees your DMA and clock bindings exactly as intended.</li></ul>
 <p>After this, cd.. from the build folder and re run your build again: re-run:</p>
 <p><code>petalinux-build</code></p>
-<p>and grab another ☕ — this time, it should pass.<strong>🎉 Voila! The Build Is Successful!</strong></p>
-<p>If everything went right (and you didn’t accidentally delete your sanity along the way), Petalinux will finally complete the build. 🏁</p>
+<p>and grab another — this time, it should pass.<strong> Voila! The Build Is Successful!</strong></p>
+<p>If everything went right (and you didn’t accidentally delete your sanity along the way), Petalinux will finally complete the build.</p>
 <p>You should now see a success message on your terminal similar to <strong>Figure 14</strong> — that beautiful moment every engineer lives for:</p>
 <blockquote>“Build finished successfully.”</blockquote>
-<p>Take a deep breath, sip that long-forgotten coffee ☕, and give yourself a nod — you just built a <strong>custom Linux image for ADRV9009 + ZCU102</strong> like a pro.</p>
-<figure><img src="img/fig-14.png" alt="Figure 14: Final Petalinux Build Log"><figcaption>Figure 14: Final Petalinux Build Log</figcaption></figure>
-<h2>6. 💾 Packaging the Boot Binary (BOOT.BIN)</h2>
+<p>Take a deep breath, sip that long-forgotten coffee, and give yourself a nod — you just built a <strong>custom Linux image for ADRV9009 + ZCU102</strong> like a pro.</p>
+<figure class="shot"><img alt="Figure 14: Final Petalinux Build Log" src="img/fig-14.png"/><figcaption><b>Figure 14.</b> Final Petalinux Build Log</figcaption></figure>
+<h2>6. Packaging the Boot Binary (BOOT.BIN)</h2>
 <p>Once the project has successfully built, it’s time to generate the <strong>boot binary</strong> — <code>BOOT.BIN</code>.This file combines the essential boot components needed by your ZynqMP device to start up properly.</p>
 <p>In my case, I’m booting the <strong>ZCU102</strong> from an SD card, so the <code>BOOT.BIN</code> must at least include:</p>
-<ul><li>🧩 The FS<strong>BL (First Stage Bootloader)</strong></li><li>⚙️ The <strong>FPGA bitstream (.bit)</strong></li><li>🚀 The U-<strong>Boot bootloader</strong></li></ul>
+<ul><li>The FSBL (First Stage Bootloader)</li><li>The <strong>FPGA bitstream (.bit)</strong></li><li>The U-<strong>Boot bootloader</strong></li></ul>
 <p>All of these files are automatically generated inside your Petalinux project’s output directory:</p>
 <p><code>&lt;PetaLinux project path&gt;/images/linux</code></p>
 <p>Now package them together using:</p>
 <p><code>petalinux-package --boot --fsbl ./images/linux/zynqmp_fsbl.elf \<br/>                  --fpga ./images/linux/system.bit \<br/>                  --u-boot</code></p>
 <p>This command creates the <code>BOOT.BIN</code> file in your images directory, ready to drop onto your SD card for booting.</p>
-<blockquote><strong>💡 Tip:I</strong>f you rebuild your project later and need to regenerate the boot image, use the --<code>force f</code>lag to overwrite the existing file:</blockquote>
+<div class="box tip"><b>Tip</b><p>If you rebuild your project later and need to regenerate the boot image, use the --<code>force f</code>lag to overwrite the existing file:</p></div>
 <p><code>petalinux-package --boot --fsbl ./images/linux/zynqmp_fsbl.elf \<br/>                  --fpga ./images/linux/system.bit \<br/>                  --u-boot --force</code></p>
 <p><code>My</code> screen log is shown in figure 12.</p>
-<figure><img src="img/fig-15.png" alt="Figure 12: Packaging Log"><figcaption>Figure 12: Packaging Log</figcaption></figure>
-<h2>🧰 7: Packaging the SD Card Image</h2>
-<p>If you’re booting from an <strong>SD card</strong> (as opposed to booting directly into <code>INITRD</code> or <code>INITRAMFS</code>), PetaLinux provides a convenient built-in utility to create a complete SD card image.This tool packages everything into a <code>.wic</code> image file that can be flashed onto the SD card using utilities such as <strong>balenaEtcher</strong>, <strong>Rufus</strong>, or <strong>dd</strong>.</p>
-<p><strong>⚙️ Command Overview</strong></p>
+<figure class="shot"><img alt="Figure 12: Packaging Log" src="img/fig-15.png"/><figcaption><b>Figure 12.</b> Packaging Log</figcaption></figure>
+<h2>7. Packaging the SD Card Image</h2>
+<p>If you’re booting from an <strong>SD card</strong> (as opposed to booting directly into <code>INITRD</code> or <code>INITRAMFS</code>), PetaLinux provides a convenient built-in utility to create a complete SD card image. This tool packages everything into a <code>.wic</code> image file that can be flashed onto the SD card using utilities such as <strong>balenaEtcher</strong>, <strong>Rufus</strong>, or <strong>dd</strong>.</p>
+<h4>Command Overview</h4>
 <p>PetaLinux uses the <code>petalinux-package</code> command with the <code>--wic</code> flag to create this image.</p>
 <p>In my setup (booting the <strong>ZCU102</strong> board from an SD card), the following files are required in the <strong>boot partition</strong> of the SD card:</p>
 <ul><li><code>BOOT.BIN</code> → Bootloader binary (FSBL + bitstream + U-Boot)</li><li><code>image.ub</code> → Combined Linux kernel and root filesystem image</li><li><code>system.dtb</code> → Device Tree Blob</li><li><code>boot.scr</code> → Boot script for U-Boot</li></ul>
 <p>The <strong>root filesystem</strong> itself (<code>rootfs.tar.gz</code>) is placed into the root partition of the SD card.</p>
-<p><strong>🧩 Full Command Example</strong></p>
+<h4>Full Command Example</h4>
 <p>Run the following command from your PetaLinux project directory:</p>
 <p><code>petalinux-package --wic \<br/>  --bootfiles "BOOT.BIN image.ub system.dtb boot.scr" \<br/>  --rootfs-file ./images/linux/rootfs.tar.gz</code></p>
-<pre><code>petalinux-package --wic \  --bootfiles &quot;BOOT.BIN image.ub system.dtb boot.scr&quot; \  --rootfs-file ./images/linux/rootfs.tar.gz</code></pre>
-<p><strong>🕒 What to Expect</strong></p>
+<pre><code>petalinux-package --wic \
+  --bootfiles "BOOT.BIN image.ub system.dtb boot.scr" \
+  --rootfs-file ./images/linux/rootfs.tar.gz</code></pre>
+<h4>What to Expect</h4>
 <ul><li>The process may take several minutes to complete, depending on your system’s I/O speed.</li><li>The generated <code>.wic</code> image is typically <strong>around 6–7 GB</strong>, so ensure you have at least an <strong>8 GB SD card</strong> available.</li><li>Once complete, the <code>.wic</code> image will appear in your project’s <code>images/linux/</code> directory.</li></ul>
-<figure><img src="img/fig-16.png" alt="Figure 13: Packaging Log"><figcaption>Figure 13: Packaging Log</figcaption></figure>
-<p><strong>💡 Flashing the SD Card</strong></p>
+<figure class="shot"><img alt="Figure 13: Packaging Log" src="img/fig-16.png"/><figcaption><b>Figure 13.</b> Packaging Log</figcaption></figure>
+<h4>Flashing the SD Card</h4>
 <p>You can now flash the <code>.wic</code> image using imaging tools in my case I am using balena etcher.</p>
-<figure><img src="img/fig-17.png" alt="Figure 14: Balena Etcher"><figcaption>Figure 14: Balena Etcher</figcaption></figure>
-<h2>🧩8. Booting Up the Board</h2>
+<figure class="shot"><img alt="Figure 14: Balena Etcher" src="img/fig-17.png"/><figcaption><b>Figure 14.</b> Balena Etcher</figcaption></figure>
+<h2>8. Booting Up the Board</h2>
 <p>Now it’s time for the fun part — bringing your freshly built Linux system to life!</p>
-<ul><li><strong>Insert the SD Card:</strong>Plug the SD card (with the PetaLinux image) into your board’s SD slot, as shown in <strong>Figure 15</strong>.</li></ul>
-<figure><img src="img/fig-18.jpeg" alt="Figure 15: Mounting the Flashed Card"><figcaption>Figure 15: Mounting the Flashed Card</figcaption></figure>
-<ul><li><strong>Set the Boot Mode (ZCU102):</strong>For the ZCU102, configure the board to boot from the SD card by setting the boot mode switches(SW6 in case of ZCU102) to:</li></ul>
+<ul><li><strong>Insert the SD Card:</strong> Plug the SD card (with the PetaLinux image) into your board’s SD slot, as shown in <strong>Figure 15</strong>.</li></ul>
+<figure class="shot"><img alt="Figure 15: Mounting the Flashed Card" src="img/fig-18.jpeg"/><figcaption><b>Figure 15.</b> Mounting the Flashed Card</figcaption></figure>
+<ul><li><strong>Set the Boot Mode (ZCU102):</strong> For the ZCU102, configure the board to boot from the SD card by setting the boot mode switches(SW6 in case of ZCU102) to:</li></ul>
 <p><code>ON | OFF | OFF | OFF</code></p>
 <p>(Refer to <strong>Figure 16</strong> for switch positions.)</p>
-<figure><img src="img/fig-19.jpeg" alt="Figure 16: SW6 Positions"><figcaption>Figure 16: SW6 Positions</figcaption></figure>
-<ul><li><strong>Connect UART for Serial Console:</strong>  Use a micro-USB cable to connect the <strong>UART-to-USB</strong> port on your ZCU102 to  your <strong>host PC</strong> (see <strong>Figure 17</strong>).This connection will allow you to view boot logs and interact with the Linux console.</li></ul>
-<figure><img src="img/fig-20.jpeg" alt="Figure 17: UART Connection"><figcaption>Figure 17: UART Connection</figcaption></figure>
-<ul><li><strong>Mount the ADRV9009 FMC Card:</strong>Attach the <strong>ADRV9009</strong> transceiver board securely to the <strong>HPC1 FMC connector</strong> on the ZCU102, as shown in <strong>Figure 18</strong>.</li></ul>
-<figure><img src="img/fig-21.jpeg" alt="Figure 18: ADRV9009 Mounting"><figcaption>Figure 18: ADRV9009 Mounting</figcaption></figure>
-<ul><li><strong>Open a Serial Terminal:</strong>Fire up your favorite serial terminal program — <strong>PuTTY</strong>, <strong>TeraTerm</strong>, or similar.Select the appropriate port (in my case <code>/dev/ttyUSB0</code>).Configure the <strong>baud rate to 115200</strong>.(If you’re using PuTTY and want more configuration details, you can refer to my Hackster project here: <a href="https://www.hackster.io/saqibsherawan/signal-transmission-and-reception-using-adrv9009-zcu102-b4d7aa" rel="noopener">https://www.hackster.io/saqibsherawan/signal-transmission-and-reception-using-adrv9009-zcu102-b4d7aa</a>).</li></ul>
-<p>Once everything is connected and powered up, you’re officially ready to boot into your custom <strong>PetaLinux + ADI</strong> system. Sit back, watch the boot logs roll, and enjoy the sweet moment when your Linux finally greets you — congratulations, you’ve built it from scratch! 🥳🐧</p>
-<figure><img src="img/fig-22.png" alt="Figure 19: Boot Log"><figcaption>Figure 19: Boot Log</figcaption></figure>
-<h2>🏁 Conclusion</h2>
+<figure class="shot"><img alt="Figure 16: SW6 Positions" src="img/fig-19.jpeg"/><figcaption><b>Figure 16.</b> SW6 Positions</figcaption></figure>
+<ul><li><strong>Connect UART for Serial Console:</strong> Use a micro-USB cable to connect the <strong>UART-to-USB</strong> port on your ZCU102 to your <strong>host PC</strong> (see <strong>Figure 17</strong>).This connection will allow you to view boot logs and interact with the Linux console.</li></ul>
+<figure class="shot"><img alt="Figure 17: UART Connection" src="img/fig-20.jpeg"/><figcaption><b>Figure 17.</b> UART Connection</figcaption></figure>
+<ul><li><strong>Mount the ADRV9009 FMC Card:</strong> Attach the <strong>ADRV9009</strong> transceiver board securely to the <strong>HPC1 FMC connector</strong> on the ZCU102, as shown in <strong>Figure 18</strong>.</li></ul>
+<figure class="shot"><img alt="Figure 18: ADRV9009 Mounting" src="img/fig-21.jpeg"/><figcaption><b>Figure 18.</b> ADRV9009 Mounting</figcaption></figure>
+<ul><li><strong>Open a Serial Terminal:</strong> Fire up your favorite serial terminal program — <strong>PuTTY</strong>, <strong>TeraTerm</strong>, or similar. Select the appropriate port (in my case <code>/dev/ttyUSB0</code>).Configure the <strong>baud rate to 115200</strong>.(If you’re using PuTTY and want more configuration details, you can refer to my Hackster project here: <a href="https://www.hackster.io/saqibsherawan/signal-transmission-and-reception-using-adrv9009-zcu102-b4d7aa" rel="noopener">https://www.hackster.io/saqibsherawan/signal-transmission-and-reception-using-adrv9009-zcu102-b4d7aa</a>).</li></ul>
+<p>Once everything is connected and powered up, you’re officially ready to boot into your custom <strong>PetaLinux + ADI</strong> system. Sit back, watch the boot logs roll, and enjoy the sweet moment when your Linux finally greets you — congratulations, you’ve built it from scratch!</p>
+<figure class="shot"><img alt="Figure 19: Boot Log" src="img/fig-22.png"/><figcaption><b>Figure 19.</b> Boot Log</figcaption></figure>
+<h2>Conclusion</h2>
 <p>You have now successfully built a <strong>custom PetaLinux image for the ADRV9009 + ZCU102</strong> platform, integrating your own HDL-based hardware design and ensuring device tree compatibility. This process demonstrated the complete flow — from preparing the environment and incorporating the <code>meta-adi</code> layer, to resolving build-time issues and deploying the final image on hardware.</p>
 <p>Your setup is now ready for higher-level system validation, driver integration, and application development on the Zynq UltraScale+ SoC. Whether you plan to extend functionality, perform performance measurements, or integrate real-time DSP workloads, this serves as a solid foundation for further development.</p>
 <p>If you encounter any issues, build errors, or inconsistencies while following this tutorial, feel free to share them in the <strong>comments section</strong>. Feedback, suggestions, and troubleshooting experiences help refine and improve the guide for everyone in the community.</p>

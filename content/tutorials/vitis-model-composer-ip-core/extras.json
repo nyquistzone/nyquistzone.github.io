@@ -1,7 +1,7 @@
 {
  "insights": [
   {
-   "after": "envelope-detection",
+   "after": "5-envelope-detection",
    "kind": "insight",
    "title": "Why squaring finds a pulse of unknown frequency",
    "html": "<p>Squaring a tone gives (<i>A</i>·cos ω<i>t</i>)² = <i>A</i>²/2 + <i>A</i>²/2·cos 2ω<i>t</i>. A low-pass filter keeps the <i>A</i>²/2 term, which depends on the pulse's power and not on its frequency. That is why the same detector works for any part of the chirp.</p>"
@@ -33,7 +33,7 @@
  ],
  "quizzes": [
   {
-   "after": "envelope-detection",
+   "after": "5-envelope-detection",
    "title": "Check: envelope detection",
    "questions": [
     {

@@ -1,91 +1,96 @@
-<h2>Introduction</h2>
+<h2>1. Introduction</h2>
 <p>Modern society relies heavily on connectivity, making communication systems engineering a vital field. Unlike decades ago, when engineers worked in specialized silos—handling tasks like algorithm development, performance analysis, digital hardware implementation, or radio frequency front-end design—today’s engineers must master multiple skills. The rise of software-defined radio (SDR) has blurred these boundaries, requiring engineers to design algorithms and implement them on platforms like FPGAs or embedded devices, ending the era of isolated task silos.</p>
 <p>This comprehensive tutorial serves as an accessible entry point into the world of Software-Defined Radios (SDRs). It provides step-by-step guidance on generating and receiving signals using SDR technology, while also demonstrating how to verify that the transmitted signal matches the intended output, ensuring accuracy and reliability in your SDR projects.</p>
-<h2>Introduction to Hardware Kits</h2>
-<h2>ADRV9009</h2>
+<h2>2. Introduction to Hardware Kits</h2>
+<h3>ADRV9009</h3>
 <p>ADRV9009 is a dual-channel RF transmitter and receiver. It also has two observation receivers. General charachteristics are shown in Figure 1. Detailed parameters can be seen from the devices datasheet available on internet.</p>
-<figure><img src="img/fig-01.png" alt="Figure 1: General Paramters ADRV9009"><figcaption>Figure 1: General Paramters ADRV9009</figcaption></figure>
-<h2>ZCU102</h2>
+<figure class="shot"><img alt="Figure 1: General Paramters ADRV9009" src="img/fig-01.png"/><figcaption><b>Figure 1.</b> General Paramters ADRV9009</figcaption></figure>
+<h3>ZCU102</h3>
 <p>The ZCU102 Evaluation Kit enables designers to jumpstart designs for automotive, industrial, video, and communications applications. This kit features an AMD Zynq™ UltraScale+™ MPSoC with a quad-core Arm® Cortex®-A53, dual-core Cortex-R5F real-time processors, and a Mali™-400 MP2 graphics processing unit based on 16nm FinFET+ programmable logic fabric by AMD. The ZCU102 supports all major peripherals and interfaces, enabling development for a wide range of applications.</p>
-<h2>Design</h2>
+<h2>3. Design</h2>
 <p>In this tutorial, we will walk through the process of running an example design provided by <strong>Analog Devices</strong>. This design showcases the integration of the <strong>ADRV9009-W/PCBZ</strong> radio frequency (RF) transceiver evaluation board with the <strong>Xilinx ZCU102</strong> evaluation board, connected via an <strong>FMC (FPGA Mezzanine Card)</strong> interface.</p>
 <p>The setup demonstrates a high-performance RF front-end configuration commonly used in wireless communication and signal processing applications. A comprehensive system block diagram illustrating the interconnection between the ADRV9009 and ZCU102 boards is presented in <strong>Figure 2</strong>. This diagram will serve as a reference for understanding the data flow and the overall system architecture.</p>
-<figure><img src="img/fig-02.png" alt="Figure 2: Overall Design Block Diagram"><figcaption>Figure 2: Overall Design Block Diagram</figcaption></figure>
-<p><strong>JESD204B High-Speed Data Interface</strong></p>
+<figure class="shot"><img alt="Figure 2: Overall Design Block Diagram" src="img/fig-02.png"/><figcaption><b>Figure 2.</b> Overall Design Block Diagram</figcaption></figure>
+<h3>JESD204B High-Speed Data Interface</h3>
 <p>In this design, the <strong>JESD204B high-speed serial interface protocol</strong> is employed to facilitate data transmission between the <strong>ADRV9009 transceiver</strong> and the <strong>ZCU102 FPGA board</strong>. This protocol enables the transfer of high-throughput data streams from the onboard <strong>Analog-to-Digital Converters (ADCs)</strong> and <strong>Digital-to-Analog Converters (DACs)</strong> on the ADRV9009 to the FPGA for processing.</p>
 <p>The ability to handle such high data rates is made possible by the inclusion of <strong>GTY transceivers</strong> in modern FPGAs. These high-speed serial transceivers support multi-gigabit communication, making them ideal for interfacing with high-performance RF front-end devices over the JESD204B protocol.</p>
 <p>Figures <strong>3</strong> and <strong>4</strong> illustrate typical connection architectures between data converter boards (such as the ADRV9009) and the processing platform (ZCU102 FPGA). These diagrams provide insight into the physical and logical connectivity required for efficient high-speed data acquisition and transmission.</p>
-<figure><img src="img/fig-03.png" alt="Figure 3: Conncectivity between DAC and FPGA"><figcaption>Figure 3: Conncectivity between DAC and FPGA</figcaption></figure>
-<figure><img src="img/fig-04.png" alt="Figure 4: Connectivity beteen ADC and FPGA"><figcaption>Figure 4: Connectivity beteen ADC and FPGA</figcaption></figure>
-<h2>Hardware Setup</h2>
-<p><strong>Step 1: Connect the ADRV9009 to the ZCU102</strong></p>
+<figure class="shot"><img alt="Figure 3: Conncectivity between DAC and FPGA" src="img/fig-03.png"/><figcaption><b>Figure 3.</b> Conncectivity between DAC and FPGA</figcaption></figure>
+<figure class="shot"><img alt="Figure 4: Connectivity beteen ADC and FPGA" src="img/fig-04.png"/><figcaption><b>Figure 4.</b> Connectivity beteen ADC and FPGA</figcaption></figure>
+<h2>4. Hardware Setup</h2>
+<h3>Step 1: Connect the ADRV9009 to the ZCU102</h3>
 <ul><li>Take the <strong>ADRV9009-W/PCBZ</strong> evaluation board and securely connect it to the <strong>HPC1 FMC (High-Pin Count) connector</strong> on the <strong>ZCU102</strong> FPGA development board.</li><li>Ensure the FMC connector is properly aligned and firmly seated to avoid signal integrity issues during operation.</li></ul>
-<p><strong>Step 2: Connect the Transmit Channel to the Spectrum Analyzer</strong></p>
+<h3>Step 2: Connect the Transmit Channel to the Spectrum Analyzer</h3>
 <ul><li>Using a high-quality <strong>SMA (SubMiniature version A) coaxial cable</strong>, connect the <strong>TX1 output channel</strong> (Transmit Channel 1) on the ADRV9009 board to the input port of a <strong>spectrum analyzer</strong></li><li>The ADRV9009 is capable of operating up to at least <strong>6 GHz</strong>, so make sure that your spectrum analyzer supports a frequency range of <strong>6 GHz or higher</strong> to capture and analyze the transmitted signal accurately.</li></ul>
-<p><strong>Note:</strong> Ensure that proper RF handling precautions are taken to prevent damage to equipment and to maintain signal fidelity.</p>
-<h2>Building HDL</h2>
-<p><strong>Step 3: Set Up the HDL Repository</strong></p>
+<div class="box note"><b>Note</b><p>Ensure that proper RF handling precautions are taken to prevent damage to equipment and to maintain signal fidelity.</p></div>
+<h2>5. Building HDL</h2>
+<h3>Step 3: Set Up the HDL Repository</h3>
 <p>Before proceeding with the design build and implementation, you must first set up the <strong>HDL (Hardware Description Language) repository</strong> from Analog Devices on your local machine. This repository contains the necessary source files, project scripts, and build infrastructure required for the FPGA design.</p>
 <p>Follow the steps below to create a working directory and clone the HDL repository:</p>
-<pre><code>[~] mkdir adi[~] cd adi[~] git clone git@github.com:analogdevicesinc/hdl.git</code></pre>
-<p><strong><em>Note:</em></strong>The <code>git@github.com:</code>format uses <strong>SSH</strong> for cloning. Make sure your Git environment is configured with an SSH key that is linked to your GitHub account.</p>
-<p><strong>Step 4: Building the Project Using Vivado</strong></p>
+<pre><code>[~] mkdir adi
+[~] cd adi
+[~] git clone git@github.com:analogdevicesinc/hdl.git</code></pre>
+<div class="box note"><b>Note</b><p>The <code>git@github.com:</code>format uses <strong>SSH</strong> for cloning. Make sure your Git environment is configured with an SSH key that is linked to your GitHub account.</p></div>
+<h3>Step 4: Building the Project Using Vivado</h3>
 <p>Once the HDL repository is set up, the next step is to build the FPGA project. This process involves running the implementation and synthesis flow using the <strong>Xilinx Vivado</strong> toolchain. The entire process is automated and can be initiated by following the below steps.</p>
-<pre><code>cd projects/adrv9009/zcu102make</code></pre>
-<p><code>Note:</code></p>
-<p>In case the above step fails open the log file as instructed by terminal and if the error is because of version mismatch run (in terminal) and rerun make</p>
+<pre><code>cd projects/adrv9009/zcu102
+make</code></pre>
+<div class="box note"><b>Note</b><p>In case the above step fails open the log file as instructed by terminal and if the error is because of version mismatch run (in terminal) and rerun make</p></div>
 <pre><code>export ADI_IGNORE_VERSION_CHECK=1</code></pre>
 <p><br/>Be aware that this step may take a significant amount of time, as Vivado will execute multiple stages including IP generation, synthesis, implementation, and bitstream creation in the background.</p>
 <p>After the build process completes successfully, navigate to the following directory:</p>
 <pre><code>cd projects/adrv9009/zcu102/adrv9009_zcu102.sdk</code></pre>
 <p>In this directory, you will find a file with the<strong><code>.xsa</code></strong><strong> (Xilinx Support Archive)</strong> extension. This file contains all the hardware design information and is essential for the next phase—building the software application in <strong>Xilinx Vitis.</strong></p>
-<p><strong>Note:</strong> The <code>.xsa</code> file replaces the older <code>.hdf</code> format in newer Vivado versions (2019.2 and later) and is used to hand off the hardware description to software development tools.</p>
-<h2>Analyzing the Built Vivado Project</h2>
+<div class="box note"><b>Note</b><p>The <code>.xsa</code> file replaces the older <code>.hdf</code> format in newer Vivado versions (2019.2 and later) and is used to hand off the hardware description to software development tools.</p></div>
+<h2>6. Analyzing the Built Vivado Project</h2>
 <p>After successfully building the HDL project using the provided Makefile, <strong>Vivado automatically generates a complete hardware design</strong>, including synthesis and implementation results. You can now explore this design through the Vivado GUI.</p>
 <p>Navigate to the project directory, typically located at:</p>
 <pre><code>~/adi/hdl/projects/adrv9009/zcu102</code></pre>
 <p>Inside the project folder, locate the <strong><code>.xpr</code></strong> file. This is the <strong>Vivado project file</strong> that encapsulates all design settings, block diagrams, IP configurations, and synthesis/implementation results.</p>
 <p>Once the project is open in Vivado:</p>
-<ul><li>Use the <strong>Diagram view</strong> to examine the <strong>Block Design</strong>, including key IP cores like the JESD204 interface, GTY transceivers, clocking infrastructure, and data converters.</li><li>Navigate to <strong>Implemented Design</strong> to inspect routing, timing, and resource utilization.</li><li>Optionally, generate a <strong>Bitstream</strong> or re-run implementation if further changes are made.The design created during my workflow as shown in Figure 5.</li></ul>
-<figure><img src="img/fig-05.png" alt="Figure 5: Vivado Block Diagram"><figcaption>Figure 5: Vivado Block Diagram</figcaption></figure>
-<p>It is difficult to explain the flow using this block diagram for this purpose I a have made an additional flow of signal for ease of understanding that is shown in Figure 6 & Figure 7 (Receive and Transmit Path Respectively).</p>
-<figure><img src="img/fig-06.png" alt="Figure 6 : Receive Path"><figcaption>Figure 6 : Receive Path</figcaption></figure>
-<figure><img src="img/fig-07.png" alt="Figure 7: Transmit Path"><figcaption>Figure 7: Transmit Path</figcaption></figure>
-<h2>Building No-OS (Baremetal) Software Application</h2>
-<p><strong>Step 5: Build the Software Application Using Vitis</strong></p>
+<ul><li>Use the <strong>Diagram view</strong> to examine the <strong>Block Design</strong>, including key IP cores like the JESD204 interface, GTY transceivers, clocking infrastructure, and data converters.</li><li>Navigate to <strong>Implemented Design</strong> to inspect routing, timing, and resource utilization.</li><li>Optionally, generate a <strong>Bitstream</strong> or re-run implementation if further changes are made. The design created during my workflow as shown in Figure 5.</li></ul>
+<figure class="shot"><img alt="Figure 5: Vivado Block Diagram" src="img/fig-05.png"/><figcaption><b>Figure 5.</b> Vivado Block Diagram</figcaption></figure>
+<p>It is difficult to explain the flow using this block diagram for this purpose I a have made an additional flow of signal for ease of understanding that is shown in Figure 6 &amp; Figure 7 (Receive and Transmit Path Respectively).</p>
+<figure class="shot"><img alt="Figure 6 : Receive Path" src="img/fig-06.png"/><figcaption><b>Figure 6.</b> Receive Path</figcaption></figure>
+<figure class="shot"><img alt="Figure 7: Transmit Path" src="img/fig-07.png"/><figcaption><b>Figure 7.</b> Transmit Path</figcaption></figure>
+<h2>7. Building No-OS (Baremetal) Software Application</h2>
+<h3>Step 5: Build the Software Application Using Vitis</h3>
 <p>After generating the hardware description file (<code>.xsa</code>) from the HDL project, the next step is to develop the software application that will run on the Zynq Processing System (PS) of the ZCU102 board. This is done using <strong>Xilinx Vitis</strong>, the unified software development platform for embedded applications.</p>
 <p>To begin, we will set up the <strong>no-OS (no operating system)</strong> software framework provided by Analog Devices, which contains reference software drivers and example projects tailored for their hardware platforms.</p>
 <pre><code>git clone --recursive https://github.com/analogdevicesinc/no-OS</code></pre>
-<p><strong>Step 6: Configure the Vitis Environment and Prepare for Software Build</strong></p>
+<h3>Step 6: Configure the Vitis Environment and Prepare for Software Build</h3>
 <p>To successfully build the software application using <strong>Xilinx Vitis</strong>, it is essential to ensure that the Vitis toolchain is correctly configured in your system environment.</p>
-<p><strong>6.1 Ensure Vitis is Accessible from the Command Line</strong></p>
+<h4>6.1 Ensure Vitis is Accessible from the Command Line</h4>
 <p>Depending on your operating system, the process of setting up Vitis in your environment differs:</p>
-<ul><li><strong>On Windows:</strong>If Vitis is not automatically added to your system’s <code>PATH</code>, you will need to manually add it via the <strong>System Environment Variables</strong>. This allows Vitis commands to be recognized from any terminal or command prompt.</li><li><strong>On Linux:</strong>You can source the Vitis environment setup script directly. This script configures all the necessary environment variables to enable the use of Vitis tools in your current terminal session. Run the following command:</li></ul>
+<ul><li><strong>On Windows:</strong> If Vitis is not automatically added to your system’s <code>PATH</code>, you will need to manually add it via the <strong>System Environment Variables</strong>. This allows Vitis commands to be recognized from any terminal or command prompt.</li><li><strong>On Linux:</strong> You can source the Vitis environment setup script directly. This script configures all the necessary environment variables to enable the use of Vitis tools in your current terminal session. Run the following command:</li></ul>
 <pre><code>source /path/to/xilinx/Vitis/2024.2/settings64.sh</code></pre>
 <p>Replace <code>/path/to/xilinx</code> with the actual installation path where Vitis is installed on your system.</p>
-<p><strong>6.2 Copy the Hardware Description File (.xsa)</strong></p>
+<h4>6.2 Copy the Hardware Description File (.xsa)</h4>
 <p>Next, copy the <code>.xsa</code> file generated in <strong>Step 4</strong> (from the HDL build process) into the appropriate project directory within the no-OS repository. This <code>.xsa</code> file will be used as the hardware platform during the software build in Vitis.</p>
 <p>For Example:</p>
 <pre><code>cp /path/to/hdl/projects/adrv9009/zcu102/adrv9009_zcu102.sdk/system_top.xsa ~/adi/no-OS/projects/adrv9009/</code></pre>
 <p>Make sure to adjust the path to match the location of your <code>.xsa</code> file and cloned <code>no-OS</code> repository.</p>
-<h2>Step 7: Building the Software Project</h2>
+<h3>Step 7: Building the Software Project</h3>
 <p>With the <code>.xsa</code> hardware description file in place and the Vitis environment properly configured, you are now ready to build the software application for the ADRV9009 + ZCU102 setup using the <strong>no-OS framework</strong>.</p>
-<p><strong>7.1 Navigate to the Project Directory</strong></p>
+<h4>7.1 Navigate to the Project Directory</h4>
 <p>Change directory to the project folder where you previously copied the <code>.xsa</code> file:</p>
 <pre><code>cd ~/adi/no-OS/projects/adrv9009</code></pre>
-<p><strong>7.2 Run the Build Commands</strong></p>
+<h4>7.2 Run the Build Commands</h4>
 <p>Execute the following commands to build the project:</p>
-<pre><code># Clean any previous build artifacts (optional but recommended)make clean# Build the project using the Vitis toolchainmake</code></pre>
+<pre><code># Clean any previous build artifacts (optional but recommended)
+make clean
+# Build the project using the Vitis toolchain
+make</code></pre>
 <p>Now our project has been successfully build both on hardware and software side.</p>
-<h2>Running The Project</h2>
-<p><strong>Step 8: Launching and Modifying the Vitis Project</strong></p>
+<h2>8. Running The Project</h2>
+<h3>Step 8: Launching and Modifying the Vitis Project</h3>
 <p>After successfully building the software using the Makefile, the next step is to <strong>launch the Vitis IDE</strong> to inspect and, if needed, modify the application code before deploying it to the hardware.</p>
-<p><strong>8.1 Launch Vitis</strong></p>
+<h4>8.1 Launch Vitis</h4>
 <ul><li>Open <strong>Vitis Classic</strong> (or the standard Vitis IDE if you're not using the classic version).</li><li>When prompted to select a workspace, choose the following directory:</li></ul>
 <pre><code>~/adi/no-OS/projects/adrv9009/build</code></pre>
 <ul><li><strong>Do not</strong> create a new application project when prompted. Simply <strong>close the "Create Application Project" wizard</strong>.</li></ul>
 <p>Vitis will automatically detect the existing project files and metadata within the selected workspace directory.</p>
-<p><strong>8.2 Understanding and Modifying the Application</strong></p>
+<h4>8.2 Understanding and Modifying the Application</h4>
 <p>The default reference design included in the no-OS project is configured primarily for <strong>transmission (Tx) only</strong>. It transmits a signal for a short duration and then terminates execution. <strong>Reception (Rx) functionality is not included by default</strong> in the example project.</p>
 <p>To extend the functionality of the application for your use case (e.g., continuous transmission or adding reception capability), you need to modify the main source file: <code>headless.c</code>.</p>
 <p>This file is responsible for:</p>
@@ -93,44 +98,555 @@
 <p>In our case modification were made to headless.c for:</p>
 <ul><li>Continuous transmission</li><li>To receive data store it in memory has in hardware reception side is already conncted to a DMA which is further routed to the processor.</li><li>Stream received that printing over UART. (For visualization in MATLAB)</li></ul>
 <p>headless.c File can be found in th projects folder: adrv9009/src/app and my version is as below:</p>
-<pre><code>/** * \file adrv9009/src/app/headless.c * * \brief Contains example code for user integration with their application * * Copyright 2015-2017 Analog Devices Inc. * Released under the AD9378-AD9379 API license, for more information see the &quot;LICENSE.txt&quot; file in this zip file. * *//****&lt; Insert User Includes Here &gt;***/#include &lt;stdio.h&gt;#include &quot;adi_hal.h&quot;#include &quot;no_os_spi.h&quot;#include &quot;no_os_error.h&quot;#include &quot;no_os_delay.h&quot;#include &quot;parameters.h&quot;#include &quot;no_os_util.h&quot;#include &quot;axi_dac_core.h&quot;#include &quot;axi_adc_core.h&quot;#include &quot;axi_dmac.h&quot;#ifndef ALTERA_PLATFORM#include &quot;xil_cache.h&quot;#include &quot;xilinx_gpio.h&quot;#include &quot;xilinx_spi.h&quot;#else#include &quot;altera_spi.h&quot;#include &quot;altera_gpio.h&quot;#endif#include &quot;talise.h&quot;#include &quot;talise_config.h&quot;#include &quot;app_config.h&quot;#include &quot;app_clocking.h&quot;#include &quot;app_jesd.h&quot;#include &quot;app_transceiver.h&quot;#include &quot;app_talise.h&quot;#include &quot;ad9528.h&quot;#define	 DMA_EXAMPLE#ifdef IIO_SUPPORT#include &quot;iio.h&quot;#include &quot;iio_app.h&quot;#include &quot;iio_axi_adc.h&quot;#include &quot;iio_axi_dac.h&quot;#ifndef ALTERA_PLATFORM#include &quot;xilinx_uart.h&quot;#else#include &quot;altera_uart.h&quot;#endifint32_t start_iiod(struct axi_dmac *rx_dmac, struct axi_dmac *tx_dmac,		   struct axi_adc *rx_adc, struct axi_dac *tx_dac){	struct iio_axi_adc_init_param	iio_axi_adc_init_par;	struct iio_axi_dac_init_param	iio_axi_dac_init_par;	struct iio_app_init_param app_init_param = { 0 };	struct iio_axi_adc_desc		*iio_axi_adc_desc;	struct iio_axi_dac_desc		*iio_axi_dac_desc;	struct iio_device		*adc_dev_desc;	struct iio_device		*dac_dev_desc;	struct iio_app_desc *app;	int32_t				status;	struct xil_uart_init_param platform_uart_init_par = {#ifdef XPAR_XUARTLITE_NUM_INSTANCES		.type = UART_PL,#else		.type = UART_PS,		.irq_id = UART_IRQ_ID#endif	};	struct no_os_uart_init_param iio_uart_ip = {		.device_id = UART_DEVICE_ID,		.irq_id = UART_IRQ_ID,		.baud_rate = UART_BAUDRATE,		.size = NO_OS_UART_CS_8,		.parity = NO_OS_UART_PAR_NO,		.stop = NO_OS_UART_STOP_1_BIT,		.extra = &amp;platform_uart_init_par,		.platform_ops = &amp;xil_uart_ops	};	iio_axi_adc_init_par = (struct iio_axi_adc_init_param) {		.rx_adc = rx_adc,		.rx_dmac = rx_dmac,#ifndef PLATFORM_MB		.dcache_invalidate_range = (void (*)(uint32_t,						     uint32_t))Xil_DCacheInvalidateRange#endif	};#ifndef ADRV9008_1	iio_axi_dac_init_par = (struct iio_axi_dac_init_param) {		.tx_dac = tx_dac,		.tx_dmac = tx_dmac,#ifndef PLATFORM_MB		.dcache_flush_range = (void (*)(uint32_t, uint32_t))Xil_DCacheFlushRange,#endif	};#endif	status = iio_axi_adc_init(&amp;iio_axi_adc_desc, &amp;iio_axi_adc_init_par);	if (status &lt; 0)		return status;#ifndef ADRV9008_1	status = iio_axi_dac_init(&amp;iio_axi_dac_desc, &amp;iio_axi_dac_init_par);	if (status &lt; 0)		return status;#endif	iio_axi_adc_get_dev_descriptor(iio_axi_adc_desc, &amp;adc_dev_desc);#ifndef ADRV9008_1	iio_axi_dac_get_dev_descriptor(iio_axi_dac_desc, &amp;dac_dev_desc);#endif	struct iio_data_buffer read_buff = {		.buff = (void *)ADC_DDR_BASEADDR,		.size = 0xFFFFFFFF,	};#ifndef ADRV9008_1	struct iio_data_buffer write_buff = {		.buff = (void *)DAC_DDR_BASEADDR,		.size = 0xFFFFFFFF,	};#endif	struct iio_app_device devices[] = {		IIO_APP_DEVICE(&quot;axi_adc&quot;, iio_axi_adc_desc, adc_dev_desc,			       &amp;read_buff, NULL, NULL),#ifndef ADRV9008_1		IIO_APP_DEVICE(&quot;axi_dac&quot;, iio_axi_dac_desc, dac_dev_desc,			       NULL, &amp;write_buff, NULL)#endif	};	app_init_param.devices = devices;	app_init_param.nb_devices = NO_OS_ARRAY_SIZE(devices);	app_init_param.uart_init_params = iio_uart_ip;	status = iio_app_init(&amp;app, app_init_param);	if (status)		return status;	return iio_app_run(app);}#endif // IIO_SUPPORT/**********************************************************//**********************************************************//********** Talise Data Structure Initializations ********//**********************************************************//**********************************************************/int main(void){	adiHalErr_t err;	int status;	// compute the lane rate from profile settings	// lane_rate = input_rate * M * 20 / L	// 		where L and M are explained in taliseJesd204bFramerConfig_t comments	uint32_t rx_lane_rate_khz = talInit.rx.rxProfile.rxOutputRate_kHz *				    talInit.jesd204Settings.framerA.M * (20 /						    no_os_hweight8(talInit.jesd204Settings.framerA.serializerLanesEnabled));	uint32_t rx_div40_rate_hz = rx_lane_rate_khz * (1000 / 40);	uint32_t tx_lane_rate_khz = talInit.tx.txProfile.txInputRate_kHz *				    talInit.jesd204Settings.deframerA.M * (20 /						    no_os_hweight8(talInit.jesd204Settings.deframerA.deserializerLanesEnabled));	uint32_t tx_div40_rate_hz = tx_lane_rate_khz * (1000 / 40);	uint32_t rx_os_lane_rate_khz = talInit.obsRx.orxProfile.orxOutputRate_kHz *				       talInit.jesd204Settings.framerB.M * (20 /						       no_os_hweight8(talInit.jesd204Settings.framerB.serializerLanesEnabled));	uint32_t rx_os_div40_rate_hz = rx_os_lane_rate_khz * (1000 / 40);	// compute the local multiframe clock	// serializer:   lmfc_rate = (lane_rate * 100) / (K * F)	// deserializer: lmfc_rate = (lane_rate * 100) / (K * 2 * M / L)	// 		where K, F, L, M are explained in taliseJesd204bFramerConfig_t comments	uint32_t rx_lmfc_rate = (rx_lane_rate_khz * 100) /				(talInit.jesd204Settings.framerA.K * talInit.jesd204Settings.framerA.F);	uint32_t tx_lmfc_rate = (tx_lane_rate_khz * 100) /				(talInit.jesd204Settings.deframerA.K * 2 * talInit.jesd204Settings.deframerA.M /				 no_os_hweight8(talInit.jesd204Settings.deframerA.deserializerLanesEnabled));	uint32_t rx_os_lmfc_rate = (rx_os_lane_rate_khz * 100) /				   (talInit.jesd204Settings.framerB.K * talInit.jesd204Settings.framerB.F);	uint32_t lmfc_rate = no_os_min(rx_lmfc_rate, rx_os_lmfc_rate);	lmfc_rate = no_os_min(tx_lmfc_rate, lmfc_rate);	struct axi_adc_init rx_adc_init = {		&quot;rx_adc&quot;,		RX_CORE_BASEADDR,		TALISE_NUM_CHANNELS / 2	};	struct axi_adc *rx_adc;	struct axi_adc_init rx_os_adc_init = {		&quot;rx_os_adc&quot;,		RX_OS_CORE_BASEADDR,		TALISE_NUM_CHANNELS / 2	};	struct axi_adc *rx_os_adc;	struct axi_dac_init tx_dac_init = {		&quot;tx_dac&quot;,		TX_CORE_BASEADDR,		TALISE_NUM_CHANNELS,		NULL,		3	};	struct axi_dac *tx_dac;	struct axi_dmac_init rx_dmac_init = {		&quot;rx_dmac&quot;,		RX_DMA_BASEADDR,		IRQ_DISABLED	};	struct axi_dmac *rx_dmac;	struct axi_dmac_init rx_os_dmac_init = {		&quot;rx_os_dmac&quot;,		RX_OS_DMA_BASEADDR,		IRQ_DISABLED	};	struct axi_dmac *rx_os_dmac;	struct axi_dmac_init tx_dmac_init = {		&quot;tx_dmac&quot;,		TX_DMA_BASEADDR,		IRQ_DISABLED	};	struct axi_dmac *tx_dmac;#ifdef DMA_EXAMPLE	struct no_os_gpio_desc *gpio_plddrbypass;	struct no_os_gpio_init_param gpio_init_plddrbypass;	extern const uint32_t sine_lut_iq[1024];#endif#ifndef ALTERA_PLATFORM	struct xil_spi_init_param hal_spi_param = {#ifdef PLATFORM_MB		.type = SPI_PL,#else		.type = SPI_PS,#endif		.flags = SPI_CS_DECODE	};	struct xil_gpio_init_param hal_gpio_param = {#ifdef PLATFORM_MB		.type = GPIO_PL,#else		.type = GPIO_PS,#endif		.device_id = GPIO_DEVICE_ID	};#else	struct altera_spi_init_param hal_spi_param = {		.type = NIOS_II_SPI,		.base_address = SPI_BASEADDR	};	struct altera_gpio_init_param hal_gpio_param = {		.type = NIOS_II_GPIO,		.device_id = 0,		.base_address = GPIO_BASEADDR	};	hal.extra_gpio = &amp;hal_gpio_param;#endif	int t;	struct adi_hal hal[TALISE_DEVICE_ID_MAX];	taliseDevice_t tal[TALISE_DEVICE_ID_MAX];	for (t = TALISE_A; t &lt; TALISE_DEVICE_ID_MAX; t++) {		hal[t].extra_gpio = &amp;hal_gpio_param;		hal[t].extra_spi = &amp;hal_spi_param;		tal[t].devHalInfo = (void *) &amp;hal[t];	}	hal[TALISE_A].gpio_adrv_resetb_num = TRX_A_RESETB_GPIO;	hal[TALISE_A].spi_adrv_csn = ADRV_CS;#if defined(ZU11EG) || defined(FMCOMMS8_ZCU102)	hal[TALISE_B].gpio_adrv_resetb_num = TRX_B_RESETB_GPIO;	hal[TALISE_B].spi_adrv_csn = ADRV_B_CS;#endif#ifndef ALTERA_PLATFORM	/* Enable the instruction cache. */	Xil_ICacheEnable();	/* Enable the data cache. */	Xil_DCacheEnable();#endif	printf(&quot;Hello\n&quot;);	/**********************************************************/	/**********************************************************/	/************ Talise Initialization Sequence *************/	/**********************************************************/	/**********************************************************/	err = clocking_init(rx_div40_rate_hz,			    tx_div40_rate_hz,			    rx_os_div40_rate_hz,			    talInit.clocks.deviceClock_kHz,			    lmfc_rate);	if (err != ADIHAL_OK)		goto error_0;	err = jesd_init(rx_div40_rate_hz,			tx_div40_rate_hz,			rx_os_div40_rate_hz);	if (err != ADIHAL_OK)		goto error_1;	err = fpga_xcvr_init(rx_lane_rate_khz,			     tx_lane_rate_khz,			     rx_os_lane_rate_khz,			     talInit.clocks.deviceClock_kHz);	if (err != ADIHAL_OK)		goto error_2;	for (t = TALISE_A; t &lt; TALISE_DEVICE_ID_MAX; t++) {		err = talise_setup(&amp;tal[t], &amp;talInit);		if (err != ADIHAL_OK)			goto error_3;	}#if defined(ZU11EG) || defined(FMCOMMS8_ZCU102)	printf(&quot;Performing multi-chip synchronization...\n&quot;);	for (int i = 0; i &lt; 12; i++) {		for (t = TALISE_A; t &lt; TALISE_DEVICE_ID_MAX; t++) {			err = talise_multi_chip_sync(&amp;tal[t], i);			if (err != ADIHAL_OK)				goto error_3;		}	}#endif	ADIHAL_sysrefReq(tal[TALISE_A].devHalInfo, SYSREF_CONT_ON);	jesd_rx_watchdog();	/* Print JESD status */	jesd_status();	/* Initialize the DAC core */#ifndef ADRV9008_1	status = axi_dac_init(&amp;tx_dac, &amp;tx_dac_init);	if (status) {		printf(&quot;axi_dac_init() failed with status %d\n&quot;, status);		goto error_3;	}#endif	/* Initialize the ADC core */#ifndef ADRV9008_2	status = axi_adc_init(&amp;rx_adc, &amp;rx_adc_init);	if (status) {		printf(&quot;axi_adc_init() failed with status %d\n&quot;, status);		goto error_3;	}#endif#ifndef ADRV9008_1	status = axi_adc_init(&amp;rx_os_adc, &amp;rx_os_adc_init);	if (status) {		printf(&quot;OBS axi_adc_init() failed with status %d\n&quot;, status);		goto error_3;	}	status = axi_dmac_init(&amp;tx_dmac, &amp;tx_dmac_init);	if (status) {		printf(&quot;axi_dmac_init() tx init error: %d\n&quot;, status);		goto error_3;	}#endif#ifndef ADRV9008_2	status = axi_dmac_init(&amp;rx_dmac, &amp;rx_dmac_init);	if (status) {		printf(&quot;axi_dmac_init() rx init error: %d\n&quot;, status);		goto error_3;	}#endif	status = axi_dmac_init(&amp;rx_os_dmac, &amp;rx_os_dmac_init);	if (status) {		printf(&quot;OBS axi_dmac_init() rx init error: %d\n&quot;, status);		goto error_3;	}#ifdef DMA_EXAMPLE	gpio_init_plddrbypass.extra = &amp;hal_gpio_param;#ifndef ALTERA_PLATFORM	gpio_init_plddrbypass.platform_ops = &amp;xil_gpio_ops;#else	gpio_init_plddrbypass.platform_ops = &amp;altera_gpio_ops;#endif	gpio_init_plddrbypass.number = DAC_FIFO_BYPASS_GPIO;	status = no_os_gpio_get(&amp;gpio_plddrbypass, &amp;gpio_init_plddrbypass);	if (status) {		printf(&quot;no_os_gpio_get() failed with status %d&quot;, status);		goto error_3;	}	no_os_gpio_direction_output(gpio_plddrbypass, 1);#ifndef ADRV9008_1	axi_dac_set_datasel(tx_dac, -1, AXI_DAC_DATA_SEL_DMA);	axi_dac_load_custom_data(tx_dac, sine_lut_iq,				 NO_OS_ARRAY_SIZE(sine_lut_iq),				 DAC_DDR_BASEADDR);#ifndef ALTERA_PLATFORM	Xil_DCacheFlush();#endif	struct axi_dma_transfer transfer_tx = {		// Number of bytes to write/read		.size = sizeof(sine_lut_iq),		// Transfer done flag		.transfer_done = 0,		// Signal transfer mode#ifdef IIO_SUPPORT		.cyclic = CYCLIC,#else		.cyclic = NO,#endif		// Address of data source		.src_addr = (uintptr_t)DAC_DDR_BASEADDR,		// Address of data destination		.dest_addr = 0	};	axi_dmac_transfer_start(tx_dmac, &amp;transfer_tx);	Xil_DCacheInvalidateRange((uintptr_t)DAC_DDR_BASEADDR, sizeof(sine_lut_iq));	no_os_mdelay(1000);#endif	/* Transfer 16384 samples from ADC to MEM */	struct axi_dma_transfer transfer_rx = {	        .size = 16384 * 1 * NO_OS_DIV_ROUND_UP(talInit.jesd204Settings.framerA.Np, 8),	        .transfer_done = 0,	        .cyclic = NO,	        .src_addr = 0,	        .dest_addr = (uintptr_t)(DDR_MEM_BASEADDR + 0x800000)	    };	#ifndef ADRV9008_2	    status = axi_dmac_transfer_start(rx_dmac, &amp;transfer_rx);	    if (status)	        return status;	    printf(&quot;Rx \n&quot;);	    status = axi_dmac_transfer_wait_completion(rx_dmac, 500);	    uint8_t num_chans = rx_adc_init.num_channels;	#else	    status = axi_dmac_transfer_start(rx_os_dmac, &amp;transfer_rx);	    if (status)	        return status;	    printf(&quot;Rx obs &quot;);	    status = axi_dmac_transfer_wait_completion(rx_os_dmac, 500);	    uint8_t num_chans = rx_os_adc_init.num_channels;	#endif	    if (status)	        return status;	#ifndef ALTERA_PLATFORM	    Xil_DCacheInvalidateRange(DDR_MEM_BASEADDR + 0x800000,	                              16384 * 1/*TALISE_NUM_CHANNELS*/ *	                              NO_OS_DIV_ROUND_UP(talInit.jesd204Settings.framerA.Np, 8));	#endif	    printf(&quot;DMA_EXAMPLE: address=%#lx samples=%lu channels=%u bits=%u\n&quot;,	           transfer_rx.dest_addr, transfer_rx.size / NO_OS_DIV_ROUND_UP(	                   talInit.jesd204Settings.framerA.Np, 8),	           num_chans,	           8 * NO_OS_DIV_ROUND_UP(talInit.jesd204Settings.framerA.Np, 8));	    uint16_t *adc_data = (uint16_t *)(DDR_MEM_BASEADDR + 0x800000);  // Cast to 16-bit	    printf(&quot;Rx1 ADC Samples: &quot;);	    for (int i = 0; i &lt; 1000 &amp;&amp; i &lt; (16384 * TALISE_NUM_CHANNELS); i += 2) {  // Rx1 samples only	        printf(&quot;%d\n &quot;, (int16_t)adc_data[i]);  // Signed 16-bit	    }	    printf(&quot;\n&quot;);	#endif#ifdef IIO_SUPPORT	// Allow time to display messages correctly	no_os_mdelay(100);#ifdef ADRV9008_2	status = start_iiod(rx_os_dmac, tx_dmac, rx_os_adc, tx_dac);#else	status = start_iiod(rx_dmac, tx_dmac, rx_adc, tx_dac);#endif	if (status)		printf(&quot;iiod error: %d\n&quot;, status);#endif // IIO_SUPPORT/*	for (t = TALISE_A; t &lt; TALISE_DEVICE_ID_MAX; t++) {		talise_shutdown(&amp;tal[t]);	}*/error_3:	fpga_xcvr_deinit();error_2:	jesd_deinit();error_1:	clocking_deinit();error_0:	printf(&quot;Bye\n&quot;);//#ifndef ALTERA_PLATFORM	/* Disable the instruction cache. */	//Xil_ICacheDisable();	/* Disable the data cache. */	//Xil_DCacheDisable();//#endif	return 0;}</code></pre>
-<p>Now build the Project In vitis by pressing CTRL+B.  If the project is run succesfully you will see two green ticks adjacent to debug indicator in assitant bar as Shown in Figure 8.</p>
-<figure><img src="img/fig-08.png" alt="Figure 8 : Assisstant Bar"><figcaption>Figure 8 : Assisstant Bar</figcaption></figure>
-<h2>Step 9: Setting up PuTTY</h2>
+<pre><code>/**
+ * \file adrv9009/src/app/headless.c
+ *
+ * \brief Contains example code for user integration with their application
+ *
+ * Copyright 2015-2017 Analog Devices Inc.
+ * Released under the AD9378-AD9379 API license, for more information see the "LICENSE.txt" file in this zip file.
+ *
+ */
+/****&lt; Insert User Includes Here &gt;***/
+#include &lt;stdio.h&gt;
+#include "adi_hal.h"
+#include "no_os_spi.h"
+#include "no_os_error.h"
+#include "no_os_delay.h"
+#include "parameters.h"
+#include "no_os_util.h"
+#include "axi_dac_core.h"
+#include "axi_adc_core.h"
+#include "axi_dmac.h"
+#ifndef ALTERA_PLATFORM
+#include "xil_cache.h"
+#include "xilinx_gpio.h"
+#include "xilinx_spi.h"
+#else
+#include "altera_spi.h"
+#include "altera_gpio.h"
+#endif
+#include "talise.h"
+#include "talise_config.h"
+#include "app_config.h"
+#include "app_clocking.h"
+#include "app_jesd.h"
+#include "app_transceiver.h"
+#include "app_talise.h"
+#include "ad9528.h"
+#define	 DMA_EXAMPLE
+#ifdef IIO_SUPPORT
+#include "iio.h"
+#include "iio_app.h"
+#include "iio_axi_adc.h"
+#include "iio_axi_dac.h"
+#ifndef ALTERA_PLATFORM
+#include "xilinx_uart.h"
+#else
+#include "altera_uart.h"
+#endif
+int32_t start_iiod(struct axi_dmac *rx_dmac, struct axi_dmac *tx_dmac,
+		   struct axi_adc *rx_adc, struct axi_dac *tx_dac)
+{
+	struct iio_axi_adc_init_param	iio_axi_adc_init_par;
+	struct iio_axi_dac_init_param	iio_axi_dac_init_par;
+	struct iio_app_init_param app_init_param = { 0 };
+	struct iio_axi_adc_desc		*iio_axi_adc_desc;
+	struct iio_axi_dac_desc		*iio_axi_dac_desc;
+	struct iio_device		*adc_dev_desc;
+	struct iio_device		*dac_dev_desc;
+	struct iio_app_desc *app;
+	int32_t				status;
+	struct xil_uart_init_param platform_uart_init_par = {
+#ifdef XPAR_XUARTLITE_NUM_INSTANCES
+		.type = UART_PL,
+#else
+		.type = UART_PS,
+		.irq_id = UART_IRQ_ID
+#endif
+	};
+	struct no_os_uart_init_param iio_uart_ip = {
+		.device_id = UART_DEVICE_ID,
+		.irq_id = UART_IRQ_ID,
+		.baud_rate = UART_BAUDRATE,
+		.size = NO_OS_UART_CS_8,
+		.parity = NO_OS_UART_PAR_NO,
+		.stop = NO_OS_UART_STOP_1_BIT,
+		.extra = &amp;platform_uart_init_par,
+		.platform_ops = &amp;xil_uart_ops
+	};
+	iio_axi_adc_init_par = (struct iio_axi_adc_init_param) {
+		.rx_adc = rx_adc,
+		.rx_dmac = rx_dmac,
+#ifndef PLATFORM_MB
+		.dcache_invalidate_range = (void (*)(uint32_t,
+						     uint32_t))Xil_DCacheInvalidateRange
+#endif
+	};
+#ifndef ADRV9008_1
+	iio_axi_dac_init_par = (struct iio_axi_dac_init_param) {
+		.tx_dac = tx_dac,
+		.tx_dmac = tx_dmac,
+#ifndef PLATFORM_MB
+		.dcache_flush_range = (void (*)(uint32_t, uint32_t))Xil_DCacheFlushRange,
+#endif
+	};
+#endif
+	status = iio_axi_adc_init(&amp;iio_axi_adc_desc, &amp;iio_axi_adc_init_par);
+	if (status &lt; 0)
+		return status;
+#ifndef ADRV9008_1
+	status = iio_axi_dac_init(&amp;iio_axi_dac_desc, &amp;iio_axi_dac_init_par);
+	if (status &lt; 0)
+		return status;
+#endif
+	iio_axi_adc_get_dev_descriptor(iio_axi_adc_desc, &amp;adc_dev_desc);
+#ifndef ADRV9008_1
+	iio_axi_dac_get_dev_descriptor(iio_axi_dac_desc, &amp;dac_dev_desc);
+#endif
+	struct iio_data_buffer read_buff = {
+		.buff = (void *)ADC_DDR_BASEADDR,
+		.size = 0xFFFFFFFF,
+	};
+#ifndef ADRV9008_1
+	struct iio_data_buffer write_buff = {
+		.buff = (void *)DAC_DDR_BASEADDR,
+		.size = 0xFFFFFFFF,
+	};
+#endif
+	struct iio_app_device devices[] = {
+		IIO_APP_DEVICE("axi_adc", iio_axi_adc_desc, adc_dev_desc,
+			       &amp;read_buff, NULL, NULL),
+#ifndef ADRV9008_1
+		IIO_APP_DEVICE("axi_dac", iio_axi_dac_desc, dac_dev_desc,
+			       NULL, &amp;write_buff, NULL)
+#endif
+	};
+	app_init_param.devices = devices;
+	app_init_param.nb_devices = NO_OS_ARRAY_SIZE(devices);
+	app_init_param.uart_init_params = iio_uart_ip;
+	status = iio_app_init(&amp;app, app_init_param);
+	if (status)
+		return status;
+	return iio_app_run(app);
+}
+#endif // IIO_SUPPORT
+/**********************************************************/
+/**********************************************************/
+/********** Talise Data Structure Initializations ********/
+/**********************************************************/
+/**********************************************************/
+int main(void)
+{
+	adiHalErr_t err;
+	int status;
+	// compute the lane rate from profile settings
+	// lane_rate = input_rate * M * 20 / L
+	// 		where L and M are explained in taliseJesd204bFramerConfig_t comments
+	uint32_t rx_lane_rate_khz = talInit.rx.rxProfile.rxOutputRate_kHz *
+				    talInit.jesd204Settings.framerA.M * (20 /
+						    no_os_hweight8(talInit.jesd204Settings.framerA.serializerLanesEnabled));
+	uint32_t rx_div40_rate_hz = rx_lane_rate_khz * (1000 / 40);
+	uint32_t tx_lane_rate_khz = talInit.tx.txProfile.txInputRate_kHz *
+				    talInit.jesd204Settings.deframerA.M * (20 /
+						    no_os_hweight8(talInit.jesd204Settings.deframerA.deserializerLanesEnabled));
+	uint32_t tx_div40_rate_hz = tx_lane_rate_khz * (1000 / 40);
+	uint32_t rx_os_lane_rate_khz = talInit.obsRx.orxProfile.orxOutputRate_kHz *
+				       talInit.jesd204Settings.framerB.M * (20 /
+						       no_os_hweight8(talInit.jesd204Settings.framerB.serializerLanesEnabled));
+	uint32_t rx_os_div40_rate_hz = rx_os_lane_rate_khz * (1000 / 40);
+	// compute the local multiframe clock
+	// serializer:   lmfc_rate = (lane_rate * 100) / (K * F)
+	// deserializer: lmfc_rate = (lane_rate * 100) / (K * 2 * M / L)
+	// 		where K, F, L, M are explained in taliseJesd204bFramerConfig_t comments
+	uint32_t rx_lmfc_rate = (rx_lane_rate_khz * 100) /
+				(talInit.jesd204Settings.framerA.K * talInit.jesd204Settings.framerA.F);
+	uint32_t tx_lmfc_rate = (tx_lane_rate_khz * 100) /
+				(talInit.jesd204Settings.deframerA.K * 2 * talInit.jesd204Settings.deframerA.M /
+				 no_os_hweight8(talInit.jesd204Settings.deframerA.deserializerLanesEnabled));
+	uint32_t rx_os_lmfc_rate = (rx_os_lane_rate_khz * 100) /
+				   (talInit.jesd204Settings.framerB.K * talInit.jesd204Settings.framerB.F);
+	uint32_t lmfc_rate = no_os_min(rx_lmfc_rate, rx_os_lmfc_rate);
+	lmfc_rate = no_os_min(tx_lmfc_rate, lmfc_rate);
+	struct axi_adc_init rx_adc_init = {
+		"rx_adc",
+		RX_CORE_BASEADDR,
+		TALISE_NUM_CHANNELS / 2
+	};
+	struct axi_adc *rx_adc;
+	struct axi_adc_init rx_os_adc_init = {
+		"rx_os_adc",
+		RX_OS_CORE_BASEADDR,
+		TALISE_NUM_CHANNELS / 2
+	};
+	struct axi_adc *rx_os_adc;
+	struct axi_dac_init tx_dac_init = {
+		"tx_dac",
+		TX_CORE_BASEADDR,
+		TALISE_NUM_CHANNELS,
+		NULL,
+		3
+	};
+	struct axi_dac *tx_dac;
+	struct axi_dmac_init rx_dmac_init = {
+		"rx_dmac",
+		RX_DMA_BASEADDR,
+		IRQ_DISABLED
+	};
+	struct axi_dmac *rx_dmac;
+	struct axi_dmac_init rx_os_dmac_init = {
+		"rx_os_dmac",
+		RX_OS_DMA_BASEADDR,
+		IRQ_DISABLED
+	};
+	struct axi_dmac *rx_os_dmac;
+	struct axi_dmac_init tx_dmac_init = {
+		"tx_dmac",
+		TX_DMA_BASEADDR,
+		IRQ_DISABLED
+	};
+	struct axi_dmac *tx_dmac;
+#ifdef DMA_EXAMPLE
+	struct no_os_gpio_desc *gpio_plddrbypass;
+	struct no_os_gpio_init_param gpio_init_plddrbypass;
+	extern const uint32_t sine_lut_iq[1024];
+#endif
+#ifndef ALTERA_PLATFORM
+	struct xil_spi_init_param hal_spi_param = {
+#ifdef PLATFORM_MB
+		.type = SPI_PL,
+#else
+		.type = SPI_PS,
+#endif
+		.flags = SPI_CS_DECODE
+	};
+	struct xil_gpio_init_param hal_gpio_param = {
+#ifdef PLATFORM_MB
+		.type = GPIO_PL,
+#else
+		.type = GPIO_PS,
+#endif
+		.device_id = GPIO_DEVICE_ID
+	};
+#else
+	struct altera_spi_init_param hal_spi_param = {
+		.type = NIOS_II_SPI,
+		.base_address = SPI_BASEADDR
+	};
+	struct altera_gpio_init_param hal_gpio_param = {
+		.type = NIOS_II_GPIO,
+		.device_id = 0,
+		.base_address = GPIO_BASEADDR
+	};
+	hal.extra_gpio = &amp;hal_gpio_param;
+#endif
+	int t;
+	struct adi_hal hal[TALISE_DEVICE_ID_MAX];
+	taliseDevice_t tal[TALISE_DEVICE_ID_MAX];
+	for (t = TALISE_A; t &lt; TALISE_DEVICE_ID_MAX; t++) {
+		hal[t].extra_gpio = &amp;hal_gpio_param;
+		hal[t].extra_spi = &amp;hal_spi_param;
+		tal[t].devHalInfo = (void *) &amp;hal[t];
+	}
+	hal[TALISE_A].gpio_adrv_resetb_num = TRX_A_RESETB_GPIO;
+	hal[TALISE_A].spi_adrv_csn = ADRV_CS;
+#if defined(ZU11EG) || defined(FMCOMMS8_ZCU102)
+	hal[TALISE_B].gpio_adrv_resetb_num = TRX_B_RESETB_GPIO;
+	hal[TALISE_B].spi_adrv_csn = ADRV_B_CS;
+#endif
+#ifndef ALTERA_PLATFORM
+	/* Enable the instruction cache. */
+	Xil_ICacheEnable();
+	/* Enable the data cache. */
+	Xil_DCacheEnable();
+#endif
+	printf("Hello\n");
+	/**********************************************************/
+	/**********************************************************/
+	/************ Talise Initialization Sequence *************/
+	/**********************************************************/
+	/**********************************************************/
+	err = clocking_init(rx_div40_rate_hz,
+			    tx_div40_rate_hz,
+			    rx_os_div40_rate_hz,
+			    talInit.clocks.deviceClock_kHz,
+			    lmfc_rate);
+	if (err != ADIHAL_OK)
+		goto error_0;
+	err = jesd_init(rx_div40_rate_hz,
+			tx_div40_rate_hz,
+			rx_os_div40_rate_hz);
+	if (err != ADIHAL_OK)
+		goto error_1;
+	err = fpga_xcvr_init(rx_lane_rate_khz,
+			     tx_lane_rate_khz,
+			     rx_os_lane_rate_khz,
+			     talInit.clocks.deviceClock_kHz);
+	if (err != ADIHAL_OK)
+		goto error_2;
+	for (t = TALISE_A; t &lt; TALISE_DEVICE_ID_MAX; t++) {
+		err = talise_setup(&amp;tal[t], &amp;talInit);
+		if (err != ADIHAL_OK)
+			goto error_3;
+	}
+#if defined(ZU11EG) || defined(FMCOMMS8_ZCU102)
+	printf("Performing multi-chip synchronization...\n");
+	for (int i = 0; i &lt; 12; i++) {
+		for (t = TALISE_A; t &lt; TALISE_DEVICE_ID_MAX; t++) {
+			err = talise_multi_chip_sync(&amp;tal[t], i);
+			if (err != ADIHAL_OK)
+				goto error_3;
+		}
+	}
+#endif
+	ADIHAL_sysrefReq(tal[TALISE_A].devHalInfo, SYSREF_CONT_ON);
+	jesd_rx_watchdog();
+	/* Print JESD status */
+	jesd_status();
+	/* Initialize the DAC core */
+#ifndef ADRV9008_1
+	status = axi_dac_init(&amp;tx_dac, &amp;tx_dac_init);
+	if (status) {
+		printf("axi_dac_init() failed with status %d\n", status);
+		goto error_3;
+	}
+#endif
+	/* Initialize the ADC core */
+#ifndef ADRV9008_2
+	status = axi_adc_init(&amp;rx_adc, &amp;rx_adc_init);
+	if (status) {
+		printf("axi_adc_init() failed with status %d\n", status);
+		goto error_3;
+	}
+#endif
+#ifndef ADRV9008_1
+	status = axi_adc_init(&amp;rx_os_adc, &amp;rx_os_adc_init);
+	if (status) {
+		printf("OBS axi_adc_init() failed with status %d\n", status);
+		goto error_3;
+	}
+	status = axi_dmac_init(&amp;tx_dmac, &amp;tx_dmac_init);
+	if (status) {
+		printf("axi_dmac_init() tx init error: %d\n", status);
+		goto error_3;
+	}
+#endif
+#ifndef ADRV9008_2
+	status = axi_dmac_init(&amp;rx_dmac, &amp;rx_dmac_init);
+	if (status) {
+		printf("axi_dmac_init() rx init error: %d\n", status);
+		goto error_3;
+	}
+#endif
+	status = axi_dmac_init(&amp;rx_os_dmac, &amp;rx_os_dmac_init);
+	if (status) {
+		printf("OBS axi_dmac_init() rx init error: %d\n", status);
+		goto error_3;
+	}
+#ifdef DMA_EXAMPLE
+	gpio_init_plddrbypass.extra = &amp;hal_gpio_param;
+#ifndef ALTERA_PLATFORM
+	gpio_init_plddrbypass.platform_ops = &amp;xil_gpio_ops;
+#else
+	gpio_init_plddrbypass.platform_ops = &amp;altera_gpio_ops;
+#endif
+	gpio_init_plddrbypass.number = DAC_FIFO_BYPASS_GPIO;
+	status = no_os_gpio_get(&amp;gpio_plddrbypass, &amp;gpio_init_plddrbypass);
+	if (status) {
+		printf("no_os_gpio_get() failed with status %d", status);
+		goto error_3;
+	}
+	no_os_gpio_direction_output(gpio_plddrbypass, 1);
+#ifndef ADRV9008_1
+	axi_dac_set_datasel(tx_dac, -1, AXI_DAC_DATA_SEL_DMA);
+	axi_dac_load_custom_data(tx_dac, sine_lut_iq,
+				 NO_OS_ARRAY_SIZE(sine_lut_iq),
+				 DAC_DDR_BASEADDR);
+#ifndef ALTERA_PLATFORM
+	Xil_DCacheFlush();
+#endif
+	struct axi_dma_transfer transfer_tx = {
+		// Number of bytes to write/read
+		.size = sizeof(sine_lut_iq),
+		// Transfer done flag
+		.transfer_done = 0,
+		// Signal transfer mode
+#ifdef IIO_SUPPORT
+		.cyclic = CYCLIC,
+#else
+		.cyclic = NO,
+#endif
+		// Address of data source
+		.src_addr = (uintptr_t)DAC_DDR_BASEADDR,
+		// Address of data destination
+		.dest_addr = 0
+	};
+	axi_dmac_transfer_start(tx_dmac, &amp;transfer_tx);
+	Xil_DCacheInvalidateRange((uintptr_t)DAC_DDR_BASEADDR, sizeof(sine_lut_iq));
+	no_os_mdelay(1000);
+#endif
+	/* Transfer 16384 samples from ADC to MEM */
+	struct axi_dma_transfer transfer_rx = {
+	        .size = 16384 * 1 * NO_OS_DIV_ROUND_UP(talInit.jesd204Settings.framerA.Np, 8),
+	        .transfer_done = 0,
+	        .cyclic = NO,
+	        .src_addr = 0,
+	        .dest_addr = (uintptr_t)(DDR_MEM_BASEADDR + 0x800000)
+	    };
+	#ifndef ADRV9008_2
+	    status = axi_dmac_transfer_start(rx_dmac, &amp;transfer_rx);
+	    if (status)
+	        return status;
+	    printf("Rx \n");
+	    status = axi_dmac_transfer_wait_completion(rx_dmac, 500);
+	    uint8_t num_chans = rx_adc_init.num_channels;
+	#else
+	    status = axi_dmac_transfer_start(rx_os_dmac, &amp;transfer_rx);
+	    if (status)
+	        return status;
+	    printf("Rx obs ");
+	    status = axi_dmac_transfer_wait_completion(rx_os_dmac, 500);
+	    uint8_t num_chans = rx_os_adc_init.num_channels;
+	#endif
+	    if (status)
+	        return status;
+	#ifndef ALTERA_PLATFORM
+	    Xil_DCacheInvalidateRange(DDR_MEM_BASEADDR + 0x800000,
+	                              16384 * 1/*TALISE_NUM_CHANNELS*/ *
+	                              NO_OS_DIV_ROUND_UP(talInit.jesd204Settings.framerA.Np, 8));
+	#endif
+	    printf("DMA_EXAMPLE: address=%#lx samples=%lu channels=%u bits=%u\n",
+	           transfer_rx.dest_addr, transfer_rx.size / NO_OS_DIV_ROUND_UP(
+	                   talInit.jesd204Settings.framerA.Np, 8),
+	           num_chans,
+	           8 * NO_OS_DIV_ROUND_UP(talInit.jesd204Settings.framerA.Np, 8));
+	    uint16_t *adc_data = (uint16_t *)(DDR_MEM_BASEADDR + 0x800000);  // Cast to 16-bit
+	    printf("Rx1 ADC Samples: ");
+	    for (int i = 0; i &lt; 1000 &amp;&amp; i &lt; (16384 * TALISE_NUM_CHANNELS); i += 2) {  // Rx1 samples only
+	        printf("%d\n ", (int16_t)adc_data[i]);  // Signed 16-bit
+	    }
+	    printf("\n");
+	#endif
+#ifdef IIO_SUPPORT
+	// Allow time to display messages correctly
+	no_os_mdelay(100);
+#ifdef ADRV9008_2
+	status = start_iiod(rx_os_dmac, tx_dmac, rx_os_adc, tx_dac);
+#else
+	status = start_iiod(rx_dmac, tx_dmac, rx_adc, tx_dac);
+#endif
+	if (status)
+		printf("iiod error: %d\n", status);
+#endif // IIO_SUPPORT
+/*	for (t = TALISE_A; t &lt; TALISE_DEVICE_ID_MAX; t++) {
+		talise_shutdown(&amp;tal[t]);
+	}*/
+error_3:
+	fpga_xcvr_deinit();
+error_2:
+	jesd_deinit();
+error_1:
+	clocking_deinit();
+error_0:
+	printf("Bye\n");
+//#ifndef ALTERA_PLATFORM
+	/* Disable the instruction cache. */
+	//Xil_ICacheDisable();
+	/* Disable the data cache. */
+	//Xil_DCacheDisable();
+//#endif
+	return 0;
+}</code></pre>
+<p>Now build the Project In vitis by pressing CTRL+B. If the project is run succesfully you will see two green ticks adjacent to debug indicator in assitant bar as Shown in Figure 8.</p>
+<figure class="shot"><img alt="Figure 8 : Assisstant Bar" src="img/fig-08.png"/><figcaption><b>Figure 8.</b> Assisstant Bar</figcaption></figure>
+<h3>Step 9: Setting up PuTTY</h3>
 <p>To monitor debug output, such as <code>printf</code> statements from your software application running on the ZCU102 board, you will need to set up a <strong>serial terminal interface</strong>. This allows you to view runtime messages over UART, which is essential for debugging and verification.</p>
-<p><strong>9.1Use a Serial Terminal Program</strong></p>
+<h4>9.1 Use a Serial Terminal Program</h4>
 <p>In this tutorial, we are using <strong>PuTTY</strong>, a lightweight and popular terminal emulator, but you may use alternatives such as Tera Term, RealTerm, or <code>minicom</code> (on Linux).</p>
-<p>9.2 Connect the Hardware</p>
+<h4>9.2 Connect the Hardware</h4>
 <ul><li>Connect <strong>two USB JTAG cables</strong> from your <strong>ZCU102 board</strong> to your host computer.</li><li>Power on the ZCU102 board.</li></ul>
 <p>These USB connections include UART communication and JTAG programming interfaces.</p>
-<p><strong>9.3 Identify the Serial Port</strong></p>
-<p><strong>On Windows:</strong></p>
+<h4>9.3 Identify the Serial Port</h4>
+<h4>On Windows</h4>
 <ul><li>Open <strong>Device Manager</strong> and expand the <strong>Ports (COM &amp; LPT)</strong> section.</li><li>Identify the <strong>COMx</strong> port associated with the "USB Serial Port".</li><li>Example: <code>COM5</code></li></ul>
-<p><strong>On Linux:</strong></p>
+<h4>On Linux</h4>
 <ul><li>Use the <code>dmesg | grep tty</code> command after plugging in the boar</li><li>Identify the relevant <strong><code>/dev/ttyUSBx</code></strong> device.</li><li>Example: <code>/dev/ttyUSB1</code>.</li></ul>
-<p><strong>9.4 Configure PuTTY</strong></p>
+<h4>9.4 Configure PuTTY</h4>
 <p>Launch PuTTY and set the following parameters:</p>
-<figure><img src="img/fig-09.png" alt="Figure 9 :PuTTY Session Tab"><figcaption>Figure 9 :PuTTY Session Tab</figcaption></figure>
+<figure class="shot"><img alt="Figure 9 :PuTTY Session Tab" src="img/fig-09.png"/><figcaption><b>Figure 9.</b> PuTTY Session Tab</figcaption></figure>
 <p>I am saving the data for later processing in MATLAB my logging tab configuration are as shown in Figure 10. I am basically saving the log of PuTTY session to a text file.</p>
-<figure><img src="img/fig-10.png" alt="Figure 10: PuTTY Logging Tab"><figcaption>Figure 10: PuTTY Logging Tab</figcaption></figure>
-<figure><img src="img/fig-11.png" alt="Figure 11: PuTTY SSH/Serial Tab"><figcaption>Figure 11: PuTTY SSH/Serial Tab</figcaption></figure>
-<h2>Step 10: Configuration One Results</h2>
+<figure class="shot"><img alt="Figure 10: PuTTY Logging Tab" src="img/fig-10.png"/><figcaption><b>Figure 10.</b> PuTTY Logging Tab</figcaption></figure>
+<figure class="shot"><img alt="Figure 11: PuTTY SSH/Serial Tab" src="img/fig-11.png"/><figcaption><b>Figure 11.</b> PuTTY SSH/Serial Tab</figcaption></figure>
+<h3>Step 10: Configuration One Results</h3>
 <p>This configuration is similar to Step 1 hardware setup.</p>
 <ul><li>Take the <strong>ADRV9009-W/PCBZ</strong> evaluation board and securely connect it to the <strong>HPC1 FMC (High-Pin Count) connector</strong> on the <strong>ZCU102</strong> FPGA development board.</li><li>Ensure the FMC connector is properly aligned and firmly seated to avoid signal integrity issues during operation.</li><li>Using a high-quality <strong>SMA (SubMiniature version A) coaxial cable</strong>, connect the <strong>TX1 output channel</strong> (Transmit Channel 1) on the ADRV9009 board to the input port of a <strong>spectrum analyzer</strong></li><li>The ADRV9009 is capable of operating up to at least <strong>6 GHz</strong>, so make sure that your spectrum analyzer supports a frequency range of <strong>6 GHz or higher</strong> to capture and analyze the transmitted signal accurately.</li></ul>
-<p><strong>Note:</strong> Ensure that proper RF handling precautions are taken to prevent damage to equipment and to maintain signal fidelity.</p>
+<div class="box note"><b>Note</b><p>Ensure that proper RF handling precautions are taken to prevent damage to equipment and to maintain signal fidelity.</p></div>
 <p>After this Program the FPGA. You will receive an output on PuTTY terminal similar to video below.</p>
-<figure class="video"><iframe src="https://www.youtube.com/embed/JKsjHvH7ApA?rel=0" title="Video 1: PuTTY Session for the first Confiuration" loading="lazy" allowfullscreen></iframe><figcaption>Video 1: PuTTY Session for the first Confiuration</figcaption></figure>
+<figure class="video"><iframe allowfullscreen="" loading="lazy" src="https://www.youtube.com/embed/JKsjHvH7ApA?rel=0" title="Video 1: PuTTY Session for the first Confiuration"></iframe><figcaption><b>Video 1.</b> PuTTY Session for the first Confiuration</figcaption></figure>
 <p>Frequency of around 4GHz on the spectrum analyzer should be visible as a peak. My entire step in first configuration and the spectrum results can be seen in Video 2.</p>
-<figure class="video"><iframe src="https://www.youtube.com/embed/Op7LmOTEumY?rel=0" title="Video 2: Setup and Spectrum" loading="lazy" allowfullscreen></iframe><figcaption>Video 2: Setup and Spectrum</figcaption></figure>
+<figure class="video"><iframe allowfullscreen="" loading="lazy" src="https://www.youtube.com/embed/Op7LmOTEumY?rel=0" title="Video 2: Setup and Spectrum"></iframe><figcaption><b>Video 2.</b> Setup and Spectrum</figcaption></figure>
 <p>You must have noticed by now that at end of the PuTTY print commands there are series of numbers being displayed these are actually values of samples stored in memory. But these re presently garbage values stored in memory as there is not input to the receive chain. Which takes us to our configuration two.</p>
-<h2>Step 11: Configuration Two Results</h2>
+<h3>Step 11: Configuration Two Results</h3>
 <p>In this configuration we will loopback the transmitted signal to the receive chain and than analyze the samples printed in MATLAB. Hardware setup for this configuration can be seen in Figure 12. TX1 connected to RX1 using SMA.</p>
-<figure><img src="img/fig-12.png" alt="Figure 12: LoopBack Configuration"><figcaption>Figure 12: LoopBack Configuration</figcaption></figure>
+<figure class="shot"><img alt="Figure 12: LoopBack Configuration" src="img/fig-12.png"/><figcaption><b>Figure 12.</b> LoopBack Configuration</figcaption></figure>
 <p>Now program the board again. This time instead of garbage samples actual samples will be displayed. My PuTTY Session can be seen in Video 3.</p>
-<figure class="video"><iframe src="https://www.youtube.com/embed/ACiTwarHjLA?rel=0" title="Video 3: PuTTY Session Configuration 2" loading="lazy" allowfullscreen></iframe><figcaption>Video 3: PuTTY Session Configuration 2</figcaption></figure>
+<figure class="video"><iframe allowfullscreen="" loading="lazy" src="https://www.youtube.com/embed/ACiTwarHjLA?rel=0" title="Video 3: PuTTY Session Configuration 2"></iframe><figcaption><b>Video 3.</b> PuTTY Session Configuration 2</figcaption></figure>
 <p>Now you need to copy all the samples values from PuTTY log that you saved in text file during PuTTY configuration into a new text file if you want to use my MATLAB code name it <a href="http://samples.txt" rel="noopener">samples.txt</a>. Launch MATLAB create an m file and make sure to copy the <a href="http://samples.txt" rel="noopener">samples.txt</a> file to same folder where you saved your m file. The MATLAB code I used is as below.</p>
-<pre><code>% Read Rx1 ADC samples from fileadc_samples = dlmread(&quot;samples.txt&quot;);% Sampling frequency (245.76 MHz from rxOutputRate_kHz)fs = 245760000;  % HzTs = 1/fs;       % Sampling period in seconds% Adjust sampling rate for I/Q decimation (effective rate for I samples)% Since we&#x27;re extracting only Rx1 I samples (i += 4 in the loop), the effective rate is halvedeffective_fs = fs / 2;  % 122.88 MHzeffective_Ts = 1/effective_fs;  % ~8.14 nst = (0:length(adc_samples)-1) * effective_Ts;  % Time vector for I samples% Plot the raw signalfigure;subplot(2,1,1);plot(t, adc_samples, &#x27;b-&#x27;, &#x27;LineWidth&#x27;, 1.5);hold on;plot(t, adc_samples, &#x27;ro&#x27;, &#x27;MarkerSize&#x27;, 5);hold off;xlabel(&#x27;Time (s)&#x27;);ylabel(&#x27;ADC Output (16-bit signed)&#x27;);title(&#x27;Rx1 ADC Samples (Raw)&#x27;);grid on;% Method 1: Time-Domain Frequency Calculation (Zero Crossings)% Find zero crossings (where the signal changes sign)zero_crossings = find(diff(sign(adc_samples)) ~= 0);if length(zero_crossings) &gt;= 2% Calculate period as the time between two consecutive zero crossingsperiod_samples = zero_crossings(2) - zero_crossings(1);  % Number of samples for half a cycleperiod = period_samples * effective_Ts * 2;  % Full period (two half-cycles)freq_time_domain = 1 / period;disp([&#x27;Frequency (Time Domain): &#x27;, num2str(freq_time_domain/1e6), &#x27; MHz&#x27;]);elsedisp(&#x27;Not enough zero crossings to calculate frequency in time domain.&#x27;);freq_time_domain = NaN;end% Method 2: FFT-Based Frequency CalculationN = length(adc_samples);Y = fft(adc_samples);f = (0:(N-1)) * (effective_fs/N);  % Frequency vector (using effective_fs)P = abs(Y/N);  % Magnitude of FFTP = P(1:floor(N/2)+1);  % Take only the positive frequenciesf = f(1:floor(N/2)+1);% Find the peak frequency (excluding DC component)P(1) = 0;  % Ignore DC component[~, max_idx] = max(P);freq_fft = f(max_idx);disp([&#x27;Frequency (FFT): &#x27;, num2str(freq_fft/1e6), &#x27; MHz&#x27;]);% Plot the FFTsubplot(2,1,2);plot(f/1e6, P, &#x27;b-&#x27;, &#x27;LineWidth&#x27;, 1.5);xlabel(&#x27;Frequency (MHz)&#x27;);ylabel(&#x27;Magnitude&#x27;);title([&#x27;FFT of Rx1 ADC Samples (Peak at &#x27;, num2str(freq_fft/1e6), &#x27; MHz)&#x27;]);grid on;xlim([0 20]);  % Zoom into lower frequencies (e.g., 0-20 MHz)</code></pre>
-<p>In this code I am plotting the samples and taking FFT. Plot of samples  and their FFT is shown in Figure 13.</p>
-<figure><img src="img/fig-13.png" alt="Figure 13: RAW ADC Received Samples and Their FFT"><figcaption>Figure 13: RAW ADC Received Samples and Their FFT</figcaption></figure>
+<pre><code>% Read Rx1 ADC samples from file
+adc_samples = dlmread("samples.txt");
+% Sampling frequency (245.76 MHz from rxOutputRate_kHz)
+fs = 245760000;  % Hz
+Ts = 1/fs;       % Sampling period in seconds
+% Adjust sampling rate for I/Q decimation (effective rate for I samples)
+% Since we're extracting only Rx1 I samples (i += 4 in the loop), the effective rate is halved
+effective_fs = fs / 2;  % 122.88 MHz
+effective_Ts = 1/effective_fs;  % ~8.14 ns
+t = (0:length(adc_samples)-1) * effective_Ts;  % Time vector for I samples
+% Plot the raw signal
+figure;
+subplot(2,1,1);
+plot(t, adc_samples, 'b-', 'LineWidth', 1.5);
+hold on;
+plot(t, adc_samples, 'ro', 'MarkerSize', 5);
+hold off;
+xlabel('Time (s)');
+ylabel('ADC Output (16-bit signed)');
+title('Rx1 ADC Samples (Raw)');
+grid on;
+% Method 1: Time-Domain Frequency Calculation (Zero Crossings)
+% Find zero crossings (where the signal changes sign)
+zero_crossings = find(diff(sign(adc_samples)) ~= 0);
+if length(zero_crossings) &gt;= 2
+% Calculate period as the time between two consecutive zero crossings
+period_samples = zero_crossings(2) - zero_crossings(1);  % Number of samples for half a cycle
+period = period_samples * effective_Ts * 2;  % Full period (two half-cycles)
+freq_time_domain = 1 / period;
+disp(['Frequency (Time Domain): ', num2str(freq_time_domain/1e6), ' MHz']);
+else
+disp('Not enough zero crossings to calculate frequency in time domain.');
+freq_time_domain = NaN;
+end
+% Method 2: FFT-Based Frequency Calculation
+N = length(adc_samples);
+Y = fft(adc_samples);
+f = (0:(N-1)) * (effective_fs/N);  % Frequency vector (using effective_fs)
+P = abs(Y/N);  % Magnitude of FFT
+P = P(1:floor(N/2)+1);  % Take only the positive frequencies
+f = f(1:floor(N/2)+1);
+% Find the peak frequency (excluding DC component)
+P(1) = 0;  % Ignore DC component
+[~, max_idx] = max(P);
+freq_fft = f(max_idx);
+disp(['Frequency (FFT): ', num2str(freq_fft/1e6), ' MHz']);
+% Plot the FFT
+subplot(2,1,2);
+plot(f/1e6, P, 'b-', 'LineWidth', 1.5);
+xlabel('Frequency (MHz)');
+ylabel('Magnitude');
+title(['FFT of Rx1 ADC Samples (Peak at ', num2str(freq_fft/1e6), ' MHz)']);
+grid on;
+xlim([0 20]);  % Zoom into lower frequencies (e.g., 0-20 MHz)</code></pre>
+<p>In this code I am plotting the samples and taking FFT. Plot of samples and their FFT is shown in Figure 13.</p>
+<figure class="shot"><img alt="Figure 13: RAW ADC Received Samples and Their FFT" src="img/fig-13.png"/><figcaption><b>Figure 13.</b> RAW ADC Received Samples and Their FFT</figcaption></figure>
 <p>As you can see the FFT to be centered at around 1.97Mhz. Ideally it should have been centered at zero because LO is shared in transmission and reception. So this represents the error and in my case it remained persistant at all frequency ranges.</p>
 <p>That is it for this tutorial. I hope you like the effort and will be happy to hear nay feedback. For any query or guidance mail me at saqibsherawan@gmail.com.</p>

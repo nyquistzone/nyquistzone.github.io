@@ -9,25 +9,25 @@
 <ul><li>ADC samples are sent to memory (or to software) before being replayed to the DAC.</li><li>There is <strong>no built-in path</strong> for routing ADC data directly to DAC in real time.</li><li>Engineers cannot quickly verify the end-to-end RX → TX chain without either:</li><li>Capturing data externally and retransmitting, or</li><li>Using software loops, which introduces latency and complexity.</li></ul>
 <p>This gap creates a <strong>need for a minimal, FPGA-only loopback solution</strong>, which allows for:</p>
 <ul><li>Immediate testing of the receive/transmit chain.</li><li>Avoiding unnecessary memory transfers.</li><li>Demonstrating the internal data flow in the ADI reference design for learning or debugging.</li></ul>
-<p><strong>Why this matters:</strong>Understanding and implementing a direct ADC → DAC path is a foundational skill for FPGA-based RF systems. It allows engineers to <strong>verify signal integrity, latency, and JESD204 alignment</strong>, and forms a basis for more advanced applications like digital filtering or real-time signal processing.</p>
+<p><strong>Why this matters:</strong> Understanding and implementing a direct ADC → DAC path is a foundational skill for FPGA-based RF systems. It allows engineers to <strong>verify signal integrity, latency, and JESD204 alignment</strong>, and forms a basis for more advanced applications like digital filtering or real-time signal processing.</p>
 <p><strong>Figure 1</strong> illustrates the <strong>motivation for the digital loopback</strong>. The dark black arrows show the default reference design path, where ADC samples go through AXI DMA and DDR memory before reaching the DAC. The dashed red arrow indicates the <strong>direct ADC-to-DAC path that does not exist in the reference design.</strong></p>
-<figure><img src="img/fig-01.png" alt="Figure 1: Default Signal Path / Motivation"><figcaption>Figure 1: Default Signal Path / Motivation</figcaption></figure>
+<figure class="shot"><img alt="Figure 1: Default Signal Path / Motivation" src="img/fig-01.png"/><figcaption><b>Figure 1.</b> Default Signal Path / Motivation</figcaption></figure>
 <h2>3. Hardware, Tools, and Prerequisites</h2>
 <p>This project uses the following <strong>hardware and tools</strong>, and assumes a few prerequisites to ensure a smooth tutorial experience.</p>
-<p><strong>Hardware</strong></p>
-<ul><li><strong>ADRV9009 W/PCBZ</strong> (Radio Verse)<strong>Evaluation Board</strong>High-performance RF transceiver with dual ADC/DAC.</li></ul>
-<figure><img src="img/fig-02.jpeg" alt="Figure 2: ADRV9009 W/PCBZ Eval Board"><figcaption>Figure 2: ADRV9009 W/PCBZ Eval Board</figcaption></figure>
-<ul><li><strong>Xilinx ZCU102 FPGA Board</strong>Hosts the HDL reference design and provides FPGA fabric for digital processing.</li></ul>
-<figure><img src="img/fig-03.jpeg" alt="Figure 3: ZCU102 Eval Board"><figcaption>Figure 3: ZCU102 Eval Board</figcaption></figure>
+<h3>Hardware</h3>
+<ul><li><strong>ADRV9009 W/PCBZ (Radio Verse) Evaluation Board.</strong> High-performance RF transceiver with dual ADC/DAC.</li></ul>
+<figure class="shot"><img alt="Figure 2: ADRV9009 W/PCBZ Eval Board" src="img/fig-02.jpeg"/><figcaption><b>Figure 2.</b> ADRV9009 W/PCBZ Eval Board</figcaption></figure>
+<ul><li><strong>Xilinx ZCU102 FPGA Board.</strong> Hosts the HDL reference design and provides FPGA fabric for digital processing.</li></ul>
+<figure class="shot"><img alt="Figure 3: ZCU102 Eval Board" src="img/fig-03.jpeg"/><figcaption><b>Figure 3.</b> ZCU102 Eval Board</figcaption></figure>
 <ul><li><strong>Optional RF cables or SMA connectors</strong> (for verification, if using external signals).</li></ul>
-<figure><img src="img/fig-04.jpeg" alt="Figure 4: RF Cables"><figcaption>Figure 4: RF Cables</figcaption></figure>
+<figure class="shot"><img alt="Figure 4: RF Cables" src="img/fig-04.jpeg"/><figcaption><b>Figure 4.</b> RF Cables</figcaption></figure>
 <ul><li><strong>Spectrum Analyzer</strong> (I am using FieldFox Microwave Analyzer)</li></ul>
-<figure><img src="img/fig-05.jpeg" alt="Figure 5: FieldFox Microwve Analyzer"><figcaption>Figure 5: FieldFox Microwve Analyzer</figcaption></figure>
+<figure class="shot"><img alt="Figure 5: FieldFox Microwve Analyzer" src="img/fig-05.jpeg"/><figcaption><b>Figure 5.</b> FieldFox Microwve Analyzer</figcaption></figure>
 <ul><li><strong>Signal Source</strong> (I am using SynthUSB3 with laptop)</li></ul>
-<figure><img src="img/fig-06.jpeg" alt="Figure 6: SynthUSB3 RF Signal Genertor"><figcaption>Figure 6: SynthUSB3 RF Signal Genertor</figcaption></figure>
-<p><strong>Tools</strong></p>
-<ul><li><strong>Vivado Design Suite</strong> (2024.2 or compatible)For building, synthesizing, and programming the HDL reference design.</li><li><strong>Vitis / No-OS SDK</strong>Minimal software setup to configure ADRV9009</li></ul>
-<p><strong>Prerequisites</strong></p>
+<figure class="shot"><img alt="Figure 6: SynthUSB3 RF Signal Genertor" src="img/fig-06.jpeg"/><figcaption><b>Figure 6.</b> SynthUSB3 RF Signal Genertor</figcaption></figure>
+<h3>Tools</h3>
+<ul><li><strong>Vivado Design Suite (2024.2 or compatible).</strong> For building, synthesizing, and programming the HDL reference design.</li><li><strong>Vitis / No-OS SDK.</strong> Minimal software setup to configure ADRV9009</li></ul>
+<h3>Prerequisites</h3>
 <p>Before following this tutorial, readers should have:</p>
 <ul><li>A working <strong>ADRV9009 + ZCU102 reference design</strong>.</li></ul>
 <p><strong>For this refer to my other hackster tutorial:</strong></p>
@@ -35,60 +35,60 @@
 <ul><li>Basic familiarity with <strong>Vivado block designs</strong> and HDL signals.</li><li>Minimal experience with <strong>AXI DMA / FPGA I/O streaming</strong>.</li></ul>
 <h2>4. ADI Reference Design Overview</h2>
 <p>The Analog Devices HDL reference design for <strong>ADRV9009 on ZCU102</strong> provides a complete framework for bringing up the RF transceiver, JESD204B/C links, and FPGA data paths. The design is structured around separate <strong>receive (RX)</strong> and <strong>transmit (TX)</strong> chains, each optimized for high-throughput streaming using AXI infrastructure.</p>
-<h2>Receive Side</h2>
+<h3>Receive Side</h3>
 <p>On the <strong>receive side</strong>, digitized samples from the ADRV9009 ADCs are transferred to the FPGA through:</p>
-<p><strong>1.</strong><strong>util_adxcvr IP:</strong>  which uses Gigabit transceivers in the background to handle huge bandwidth of data coming over JESD protocol.</p>
-<p><strong>2. JESD_Rx IP:</strong>  Responsible for JESD204B/C protocol handling, including scrambling/descrambling, lane alignment, character replacement and alignment monitoring.</p>
+<p><strong>1. util_adxcvr IP:</strong> which uses Gigabit transceivers in the background to handle huge bandwidth of data coming over JESD protocol.</p>
+<p><strong>2. JESD_Rx IP:</strong> Responsible for JESD204B/C protocol handling, including scrambling/descrambling, lane alignment, character replacement and alignment monitoring.</p>
 <p><strong>3. RX_TPL_Core IP:</strong> This IP core is used for extraction of Payload(samples) from the JESD fromat into serial stream. Transport layer peripherals are responsible for converter specific data framing and de-framing.</p>
 <p><strong>4. Decimation: </strong> Before this IP the data is ready for application layer, this IP in reference design is application layer from here data flows into util_cpack IP.</p>
 <p><strong>5. Util_cpack:</strong> This IP is a utility IP which packs the samples from both Receive channels to be sent over DMA to DDR.</p>
-<p><strong>6. DMA IP:</strong> This IP receives serial packed data from util_cpack and  transfer to DDR through PS involvement.</p>
+<p><strong>6. DMA IP:</strong> This IP receives serial packed data from util_cpack and transfer to DDR through PS involvement.</p>
 <p>At the end data is available at DMA and can be easily sent to DDR using PS. Same flow is shown in <strong>Figure 7</strong></p>
-<figure><img src="img/fig-07.png" alt="Figure 7: Reference design Receive Path"><figcaption>Figure 7: Reference design Receive Path</figcaption></figure>
-<h2>Transmit Side</h2>
+<figure class="shot"><img alt="Figure 7: Reference design Receive Path" src="img/fig-07.png"/><figcaption><b>Figure 7.</b> Reference design Receive Path</figcaption></figure>
+<h3>Transmit Side</h3>
 <p>On the <strong>transmit side</strong>, the same process is followed in the <strong>opposite direction</strong>. Baseband samples are first stored in <strong>DDR memory</strong> and then streamed into the FPGA fabric using an <strong>AXI DAC DMA</strong>. The data is received by the ADI offload and control logic and passed to the <strong><code>util_dac_unpack</code></strong> block, where the samples are unpacked and aligned.</p>
 <p>The unpacked data is then forwarded to the <strong>transport (TPL) core</strong>, which formats the samples into the JESD204-compliant data structure. Finally, the <strong>JESD204 TX core</strong> encodes the data and sends it through the <strong><code>util_adxcvr</code></strong> block, which handles the interface to the physical transceiver layer before the samples reach the <strong>ADRV9009 DACs</strong>. Same flow is shown in <strong>Figure 8</strong></p>
-<figure><img src="img/fig-08.png" alt="Figure 8: Transmit Path"><figcaption>Figure 8: Transmit Path</figcaption></figure>
+<figure class="shot"><img alt="Figure 8: Transmit Path" src="img/fig-08.png"/><figcaption><b>Figure 8.</b> Transmit Path</figcaption></figure>
 <h2>5. ADC and DAC Data Path Analysis</h2>
 <p>To implement an internal digital loopback, it is essential to understand <strong>exactly where ADC samples become available</strong> in the FPGA fabric and <strong>where DAC samples are expected</strong> by the transmit chain. This section focuses on identifying those tap points in the ADI reference design.</p>
-<h2>Receive Side</h2>
+<h3>Receive Side</h3>
 <p>On the receive I/Q data is available immediately after<strong> rx_adrv9009_tpl_core.</strong> The table in Figure 9 shows which data correspond to which receiver. Figure 10 shows exactly where data is available and where it is routed (rx_fir_decimation_core)</p>
-<figure><img src="img/fig-09.png" alt="Figure 9: rx_adrv9009_tpl_core data interface"><figcaption>Figure 9: rx_adrv9009_tpl_core data interface</figcaption></figure>
-<figure><img src="img/fig-10.png" alt="Figure 10: rx_adrv9009_tpl_core"><figcaption>Figure 10: rx_adrv9009_tpl_core</figcaption></figure>
-<h2>Transmit Side</h2>
-<p>On the transmit side the <strong>tx_adrv9009_tpl_core  </strong>expects 4 parallel streams of I/Q data as listed in table of Figure 11.</p>
-<figure><img src="img/fig-11.png" alt="Figure 11: Data Format for tx_adrv9009_tpl_core"><figcaption>Figure 11: Data Format for tx_adrv9009_tpl_core</figcaption></figure>
+<figure class="shot"><img alt="Figure 9: rx_adrv9009_tpl_core data interface" src="img/fig-09.png"/><figcaption><b>Figure 9.</b> rx_adrv9009_tpl_core data interface</figcaption></figure>
+<figure class="shot"><img alt="Figure 10: rx_adrv9009_tpl_core" src="img/fig-10.png"/><figcaption><b>Figure 10.</b> rx_adrv9009_tpl_core</figcaption></figure>
+<h3>Transmit Side</h3>
+<p>On the transmit side the <strong>tx_adrv9009_tpl_core </strong>expects 4 parallel streams of I/Q data as listed in table of Figure 11.</p>
+<figure class="shot"><img alt="Figure 11: Data Format for tx_adrv9009_tpl_core" src="img/fig-11.png"/><figcaption><b>Figure 11.</b> Data Format for tx_adrv9009_tpl_core</figcaption></figure>
 <p>The core that excepts this data is shown in <strong>Figure 12</strong></p>
-<figure><img src="img/fig-12.png" alt="Figure 12: tx_adrv9009_tpl_core data"><figcaption>Figure 12: tx_adrv9009_tpl_core data</figcaption></figure>
+<figure class="shot"><img alt="Figure 12: tx_adrv9009_tpl_core data" src="img/fig-12.png"/><figcaption><b>Figure 12.</b> tx_adrv9009_tpl_core data</figcaption></figure>
 <p>As you can see in table above the transmit side expects two consecutive samples in parallell. And on the receive side you are getting one sample per clock for both channels. The receive side has 2 JESD lanes and the trasnmit side has 4 but the data rate is matched because the the tx side clock is half the receive side clock. This whole concept is elaborated in below section.</p>
 <h2>6. Understanding ADC-DAC Internal Loopback: Data Handling, JESD Lanes, and Clock Matching</h2>
 <p>In this tutorial section, we'll dive deep into the concept of internal loopback between an Analog-to-Digital Converter (ADC) and a Digital-to-Analog Converter (DAC), with a specific focus on how data is processed on the transmit (TX) and receive (RX) sides. This is particularly relevant in high-speed data converter systems, such as those using the JESD204B/C interface standard, commonly found in RF systems, software-defined radios, and FPGA-based designs (e.g., Xilinx RFSoC or Analog Devices transceivers). The internal loopback allows for testing and validation by routing digital data from the ADC output directly back to the DAC input within the device, bypassing external analog paths. This helps in verifying signal integrity, synchronization, and data flow without needing external hardware.</p>
 <p>The above section <strong>5. ADC and DAC Data Path Analysis</strong> summary highlights a key asymmetry in how data is handled between the TX (DAC) and RX (ADC) sides, including differences in parallelism, JESD lanes, and clock rates. We'll break this down step by step, starting with foundational concepts, then exploring the TX and RX sides in detail, and finally explaining how the data rates are balanced despite these differences. We'll use tables to illustrate data formats and timing, and incorporate diagrams for visual clarity.</p>
-<p><strong>Basics of JESD204 Interface in ADC-DAC Systems</strong></p>
+<h3>Basics of JESD204 Interface in ADC-DAC Systems</h3>
 <p>The JESD204 standard (evolutions like JESD204B and JESD204C) is a high-speed serial interface for connecting data converters (ADCs and DACs) to logic devices like FPGAs or ASICs. It replaces older parallel interfaces (e.g., LVDS) with serialized lanes to reduce pin count, improve noise immunity, and support multi-gigabit data rates.</p>
-<p><strong>Key Parameters in JESD204</strong>:</p>
+<h4>Key Parameters in JESD204</h4>
 <ul><li><strong>L (Lanes)</strong>: Number of serial lanes per link.</li><li><strong>M (Converters)</strong>: Number of ADCs or DACs per device.</li><li><strong>S (Samples per Frame)</strong>: Number of samples sent per converter per frame cycle.</li><li><strong>F (Frames per Multiframe)</strong>: Grouping of frames for alignment.</li><li><strong>N' (Octet Width)</strong>: Effective bit width per sample (after encoding).</li><li><strong>Line Rate</strong>: The serial data rate per lane, typically in Gbps.</li><li><strong>Device Clock and Lane Clock</strong>: The device clock drives the converter sampling, while the lane clock (derived from it) handles serialization.</li></ul>
 <p>In an internal loopback mode, the digital data captured by the ADC is fed directly to the DAC internally. However, the interface to the host (e.g., FPGA) still uses JESD lanes for configuration and monitoring. The asymmetry arises because ADCs and DACs may operate at different effective sample rates or with different interpolation/decimation factors, leading to varied data packing and clocking needs.</p>
 <p>For visualization, here's a typical JESD204 interface setup between an ADC/DAC and an FPGA:</p>
-<figure><img src="img/fig-13.png" alt="Figure 13:  JESD204B/C Chain"><figcaption>Figure 13:  JESD204B/C Chain</figcaption></figure>
-<p><strong>The Transmit Side (DAC): Handling Two Consecutive Samples in Parallel</strong></p>
+<figure class="shot"><img alt="Figure 13: JESD204B/C Chain" src="img/fig-13.png"/><figcaption><b>Figure 13.</b> JESD204B/C Chain</figcaption></figure>
+<h3>The Transmit Side (DAC): Handling Two Consecutive Samples in Parallel</h3>
 <p>On the transmit side, which refers to the DAC input interface, the system expects data in a specific format to match the converter's processing capabilities. In many configurations, especially with interpolation (where the DAC upsamples data), the input data is provided in parallel to efficiently feed the converter at high speeds.</p>
-<p><strong>Parallel Sample Input Explained</strong>:</p>
+<h4>Parallel Sample Input Explained</h4>
 <ul><li>The DAC often requires "two consecutive samples in parallel" per clock cycle. This means that for each clock tick, the interface accepts two samples simultaneously—one for the current time step and one for the next—typically for complex data (I/Q channels in RF applications).</li><li>Why parallel? This reduces the required clock frequency for the digital interface while maintaining high throughput. For example, if the DAC samples at 2 GSPS (giga-samples per second), but the input clock is slower, parallelism doubles the effective data ingestion rate.</li><li>In JESD204 terms, this ties into the transport layer, where samples are mapped into octets and frames. For a DAC with interpolation factor of 2, the input data rate is half the output sample rate, but parallelism ensures no bottleneck.</li></ul>
-<p><strong><em>Note:</em></strong><strong><em>Table in Figure 11 exactly maps the format</em></strong></p>
-<p><strong>The Receive Side (ADC): One Sample per Clock for Both Channels</strong></p>
+<div class="box note"><b>Note</b><p><strong><em>Table in Figure 11 exactly maps the format</em></strong></p></div>
+<h3>The Receive Side (ADC): One Sample per Clock for Both Channels</h3>
 <p>In contrast, the receive side (ADC output interface) delivers data more sequentially. Here, you get "one sample per clock for both channels, " meaning each clock cycle outputs a single sample pair (one for each channel, e.g., I and Q).</p>
-<p><strong>Sequential Sample Output Explained</strong>:</p>
+<h4>Sequential Sample Output Explained</h4>
 <ul><li>The ADC captures analog signals and converts them to digital at a high sample rate, often with decimation to reduce data volume.</li><li>"One sample per clock for both channels" implies that per device clock, the interface provides one sample from channel 1 and one from channel 2 simultaneously, but without the parallelism seen on TX. This is common in decimated modes where the output rate is lower than the raw ADC rate.</li><li>For example, if the ADC samples at 4 GSPS but decimates by 4, the output is 1 GSPS, delivered one sample per clock.</li><li>In JESD204, this data is then packed into frames and sent over lanes. With fewer lanes (2 in this case), the serialization must be efficient to avoid overflow.</li></ul>
 <h2>7. Modification of Design for ADC-DAC Internal LoopBack</h2>
 <p>Section 6 and 7 elaborate in length how data is available from ADC and DAC. To acheive the internal loop back we need to re format the data and increase the data for DAC.</p>
-<p><strong>Step 1: Identification of point for Data Tapping (Receive Side)</strong></p>
+<h3>Step 1: Identification of point for Data Tapping (Receive Side)</h3>
 <p>The receive-side data is tapped <strong>after the </strong><strong><code>util_adrv9009_rx_cpack</code></strong><strong> block</strong>, as shown in <strong>Figure 14</strong>. This block outputs packed and aligned ADC samples, making it a suitable point for internal digital loopback.</p>
 <p>The exact signal used for tapping the receive data is:</p>
 <pre><code>packed_fifo_wr_data[63:0]</code></pre>
 <p>This 64-bit bus contains one complex sample per channel per clock and represents the receive-side baseband data before it is forwarded to the AXI ADC DMA.</p>
-<figure><img src="img/fig-14.png" alt="Figure 14: Data Tapping Point"><figcaption>Figure 14: Data Tapping Point</figcaption></figure>
-<p><strong>Step 2: Increasing the amount of Data and Handling Clock Domain Crossing</strong></p>
+<figure class="shot"><img alt="Figure 14: Data Tapping Point" src="img/fig-14.png"/><figcaption><b>Figure 14.</b> Data Tapping Point</figcaption></figure>
+<h3>Step 2: Increasing the amount of Data and Handling Clock Domain Crossing</h3>
 <p>Next, as discussed earlier, the <strong>transmit side expects more data per clock while operating at a slower clock rate</strong>. To bridge this mismatch, two problems must be addressed:</p>
 <ul><li><strong>Store receive-side data</strong> until enough samples are available</li><li><strong>Handle clock domain crossing (CDC)</strong> between RX and TX clock</li></ul>
 <p>Fortunately, both problems can be solved in <strong>one clean shot</strong> by using the <strong>AMD Vivado built-in LogiCORE FIFO Generator IP</strong>.</p>
@@ -96,86 +96,89 @@
 <ul><li>Buffers incoming RX samples</li><li>Accumulates multiple samples for the TX side</li><li>Safely handles CDC between different clock domains</li></ul>
 <p>In other words, instead of manually reinventing buffering and CDC logic (and debugging it at 3 AM), we let the FIFO do what it does best—<strong>quietly keep our data and our sanity intact</strong>.</p>
 <p>Follow below Instructions exactly (elaborated through Figures to acheive this)</p>
-<p>(Ⅰ) Press CTRL+I this will open the IP menu from here search and add FIFO Generator  to the block diagram.</p>
-<figure><img src="img/fig-15.png" alt="Figure 15: LogiCore FIFO Generator IP"><figcaption>Figure 15: LogiCore FIFO Generator IP</figcaption></figure>
+<p>(Ⅰ) Press CTRL+I this will open the IP menu from here search and add FIFO Generator to the block diagram.</p>
+<figure class="shot"><img alt="Figure 15: LogiCore FIFO Generator IP" src="img/fig-15.png"/><figcaption><b>Figure 15.</b> LogiCore FIFO Generator IP</figcaption></figure>
 <p>(Ⅱ) Next Double click the IP and Confgure it according to Figures below</p>
-<figure><img src="img/fig-16.png" alt="Figure 16: FIFO Generator Customization"><figcaption>Figure 16: FIFO Generator Customization</figcaption></figure>
-<figure><img src="img/fig-17.png" alt="Figure 17: FIFO Generator Customization"><figcaption>Figure 17: FIFO Generator Customization</figcaption></figure>
+<figure class="shot"><img alt="Figure 16: FIFO Generator Customization" src="img/fig-16.png"/><figcaption><b>Figure 16.</b> FIFO Generator Customization</figcaption></figure>
+<figure class="shot"><img alt="Figure 17: FIFO Generator Customization" src="img/fig-17.png"/><figcaption><b>Figure 17.</b> FIFO Generator Customization</figcaption></figure>
 <p>At this point Click Ok and our FIFO Generator is ready for storing data and handling CDC.</p>
-<p><strong>Step 3: Connecting Receive Side</strong></p>
+<h3>Step 3: Connecting Receive Side</h3>
 <p><strong>Now</strong> as identified earlier the tapping point is <strong><code>util_adrv9009_rx_cpack</code></strong> IP and the exact signal is named <code>packed_fifo_wr_data[63:0].</code></p>
 <p>(Ⅰ) Click on plus sign of packed_fifo_wr bus (util_adrv9009_rx_cpack) and extend it do the same for FIFO_WRITE bus (fifo_generator_ip) plus sign and extend it. Make the connections according to Figure 18.</p>
-<figure><img src="img/fig-18.png" alt="Figure 18: Connections"><figcaption>Figure 18: Connections</figcaption></figure>
-<p>(ⅠⅠ) Bind the write enable signal of FIFO_WRITE bus (fifo_generator) to a constant of value 1 (constant can be added to vivado in similar fashion as any other IP, CTRL+I-->Search Constant--> Double Click Constant). Follow Figure 19 & 20.</p>
-<figure><img src="img/fig-19.png" alt="Figure 19: Constant IP settings"><figcaption>Figure 19: Constant IP settings</figcaption></figure>
-<figure><img src="img/fig-20.png" alt="Figure 20: Connections"><figcaption>Figure 20: Connections</figcaption></figure>
+<figure class="shot"><img alt="Figure 18: Connections" src="img/fig-18.png"/><figcaption><b>Figure 18.</b> Connections</figcaption></figure>
+<p>(ⅠⅠ) Bind the write enable signal of FIFO_WRITE bus (fifo_generator) to a constant of value 1 (constant can be added to vivado in similar fashion as any other IP, CTRL+I--&gt;Search Constant--&gt; Double Click Constant). Follow Figure 19 &amp; 20.</p>
+<figure class="shot"><img alt="Figure 19: Constant IP settings" src="img/fig-19.png"/><figcaption><b>Figure 19.</b> Constant IP settings</figcaption></figure>
+<figure class="shot"><img alt="Figure 20: Connections" src="img/fig-20.png"/><figcaption><b>Figure 20.</b> Connections</figcaption></figure>
 <p>At this point our receive side is done lets move to transmit side</p>
-<p><strong>Step 4: Formatting Data</strong></p>
+<h3>Step 4: Formatting Data</h3>
 <p>If you extend the <strong>FIFO read data bus</strong> of the FIFO Generator IP, you will see a signal named:</p>
 <pre><code>dout[127:0]</code></pre>
 <p>At first glance, this appears to be <strong>exactly the amount of data required</strong> by the transmit side. However, do not get too excited just yet.</p>
 <p>The FIFO Generator <strong>stacks incoming data in a specific order</strong>:</p>
 <ul><li>The <strong>64-bit word that arrives first</strong> is placed in the <strong>most significant bits (MSB)</strong></li><li>The <strong>64-bit word that arrives second</strong> is placed in the <strong>least significant bits (LSB)</strong></li></ul>
-<p>⚠️⚠️⚠️<strong><em>Very Important:</em></strong>  Unfortunately, the <strong>transmit side expects the opposite ordering</strong>.If this data is forwarded to the TX path without correcting the order, the DAC output will exhibit <strong>spurs at multiples of the DAC clock frequency</strong>. At that point, you may spend weeks questioning your JESD configuration, clocking, and even your life choices—speaking from experience.</p>
+<div class="box warn"><b>Important</b><p>Unfortunately, the <strong>transmit side expects the opposite ordering</strong>.If this data is forwarded to the TX path without correcting the order, the DAC output will exhibit <strong>spurs at multiples of the DAC clock frequency</strong>. At that point, you may spend weeks questioning your JESD configuration, clocking, and even your life choices—speaking from experience.</p></div>
 <p><strong>Figure 21</strong> shows the FIFO Generator data storage format as documented in the AMD Vivado FIFO Generator IP documentation and explains this MSB/LSB ordering behavior.</p>
-<figure><img src="img/fig-21.png" alt="Figure 21: FIFO Generator Ouput Data Format"><figcaption>Figure 21: FIFO Generator Ouput Data Format</figcaption></figure>
+<figure class="shot"><img alt="Figure 21: FIFO Generator Ouput Data Format" src="img/fig-21.png"/><figcaption><b>Figure 21.</b> FIFO Generator Ouput Data Format</figcaption></figure>
 <p>(Ⅰ) To handle this we will be using classic slice and concat blocks. Add two slice IPs and one concat IP and configure them as shown in figures below.</p>
-<figure><img src="img/fig-22.png" alt="Figure 22: xlslice_0 Configurations"><figcaption>Figure 22: xlslice_0 Configurations</figcaption></figure>
-<figure><img src="img/fig-23.png" alt="Figure 23: xlslice_1 configuration"><figcaption>Figure 23: xlslice_1 configuration</figcaption></figure>
-<figure><img src="img/fig-24.png" alt="Figure 24: Conact IP Configuration"><figcaption>Figure 24: Conact IP Configuration</figcaption></figure>
+<figure class="shot"><img alt="Figure 22: xlslice_0 Configurations" src="img/fig-22.png"/><figcaption><b>Figure 22.</b> xlslice_0 Configurations</figcaption></figure>
+<figure class="shot"><img alt="Figure 23: xlslice_1 configuration" src="img/fig-23.png"/><figcaption><b>Figure 23.</b> xlslice_1 configuration</figcaption></figure>
+<figure class="shot"><img alt="Figure 24: Conact IP Configuration" src="img/fig-24.png"/><figcaption><b>Figure 24.</b> Conact IP Configuration</figcaption></figure>
 <p>(ⅠⅠ) Now make the connections according to Figure 25. Connect xlslice_0 to in0 of concat block and xl_slice_1 to in1 of the concat block. Since concat block places input at in0 in LSB this solves our problem. Also tie rd_enable to 1</p>
-<figure><img src="img/fig-25.png" alt="Figure 25: FIFO_READ Signal Connections"><figcaption>Figure 25: FIFO_READ Signal Connections</figcaption></figure>
-<p><strong>Step 5: Feeding DATA to DAC Side</strong></p>
+<figure class="shot"><img alt="Figure 25: FIFO_READ Signal Connections" src="img/fig-25.png"/><figcaption><b>Figure 25.</b> FIFO_READ Signal Connections</figcaption></figure>
+<h3>Step 5: Feeding DATA to DAC Side</h3>
 <p>(Ⅰ) For this lets identify the data feeding side. We will feed our 128 bit data the output of concat to<strong> util_adrv9009_tx_unpack</strong> (specifically at s_axis_tdata signal of s_axis Bus)IP core as shown in Figure 26.</p>
-<figure><img src="img/fig-26.png" alt="Figure 26: Data Feeding Point"><figcaption>Figure 26: Data Feeding Point</figcaption></figure>
+<figure class="shot"><img alt="Figure 26: Data Feeding Point" src="img/fig-26.png"/><figcaption><b>Figure 26.</b> Data Feeding Point</figcaption></figure>
 <p>(ⅠⅠ) For this lets first delete all the cores that are bringing data to this IP in reference design which includes</p>
-<p><strong> (a) adrv9009_data_offload</strong></p>
-<p><strong> (b) axi_adrv9009_tx_dma</strong></p>
+<p><strong>(a) adrv9009_data_offload</strong></p>
+<p><strong>(b) axi_adrv9009_tx_dma</strong></p>
 <p><strong>Delete</strong> Both these IPs along with the interconnect that was used to mount DMA to PS.</p>
-<figure><img src="img/fig-27.png" alt="Figure 27: Deleted IPS"><figcaption>Figure 27: Deleted IPS</figcaption></figure>
-<figure><img src="img/fig-28.png" alt="Figure 28: Deleted IPS"><figcaption>Figure 28: Deleted IPS</figcaption></figure>
+<figure class="shot"><img alt="Figure 27: Deleted IPS" src="img/fig-27.png"/><figcaption><b>Figure 27.</b> Deleted IPS</figcaption></figure>
+<figure class="shot"><img alt="Figure 28: Deleted IPS" src="img/fig-28.png"/><figcaption><b>Figure 28.</b> Deleted IPS</figcaption></figure>
 <p>(ⅠⅠⅠ) Make the connections according to below Figure.</p>
-<figure><img src="img/fig-29.png" alt="Figure 29: Read Side Connections"><figcaption>Figure 29: Read Side Connections</figcaption></figure>
-<p><strong>Step 6: Bitstream Generation &amp; Exporting.xsa</strong></p>
+<figure class="shot"><img alt="Figure 29: Read Side Connections" src="img/fig-29.png"/><figcaption><b>Figure 29.</b> Read Side Connections</figcaption></figure>
+<h3>Step 6: Bitstream Generation &amp; Exporting.xsa</h3>
 <p>(Ⅰ) At this point all the modifications are complete vaildate the design. It should show <strong>success</strong> and generate bitstream.</p>
-<figure><img src="img/fig-30.png" alt="Figure 30: Validation and Bitstream Generation"><figcaption>Figure 30: Validation and Bitstream Generation</figcaption></figure>
+<figure class="shot"><img alt="Figure 30: Validation and Bitstream Generation" src="img/fig-30.png"/><figcaption><b>Figure 30.</b> Validation and Bitstream Generation</figcaption></figure>
 <p>(ⅠⅠ) Now export the.xsa file and select option of include bitstream</p>
-<p>File-->Export-->Export Hardware-->include bitstream</p>
-<p><strong><em>Note: At this point our PL design is ready now we need to cater for the PS side.</em></strong></p>
+<p>File--&gt;Export--&gt;Export Hardware--&gt;include bitstream</p>
+<div class="box note"><b>Note</b><p><strong><em>At this point our PL design is ready now we need to cater for the PS side.</em></strong></p></div>
 <h2>8. Building No-OS (Baremetal) Software Application</h2>
-<p><strong>Step 1: Build the Software Application Using Vitis</strong></p>
+<h3>Step 1: Build the Software Application Using Vitis</h3>
 <p>After generating the hardware description file (<code>.xsa</code>) from the HDL project, the next step is to develop the software application that will run on the Zynq Processing System (PS) of the ZCU102 board. This is done using <strong>Xilinx Vitis</strong>, the unified software development platform for embedded applications.</p>
 <p>To begin, we will set up the <strong>no-OS (no operating system)</strong> software framework provided by Analog Devices, which contains reference software drivers and example projects tailored for their hardware platforms.</p>
 <pre><code>git clone --recursive https://github.com/analogdevicesinc/no-OS</code></pre>
-<p><strong>Step 2: Configure the Vitis Environment and Prepare for Software Build</strong></p>
+<h3>Step 2: Configure the Vitis Environment and Prepare for Software Build</h3>
 <p>To successfully build the software application using <strong>Xilinx Vitis</strong>, it is essential to ensure that the Vitis toolchain is correctly configured in your system environment.</p>
-<p><strong>2.1 Ensure Vitis is Accessible from the Command Line</strong></p>
+<h4>2.1 Ensure Vitis is Accessible from the Command Line</h4>
 <p>Depending on your operating system, the process of setting up Vitis in your environment differs:</p>
-<ul><li><strong>On Windows:</strong>If Vitis is not automatically added to your system’s <code>PATH</code>, you will need to manually add it via the <strong>System Environment Variables</strong>. This allows Vitis commands to be recognized from any terminal or command prompt.</li><li><strong>On Linux:</strong>You can source the Vitis environment setup script directly. This script configures all the necessary environment variables to enable the use of Vitis tools in your current terminal session. Run the following command:</li></ul>
+<ul><li><strong>On Windows:</strong> If Vitis is not automatically added to your system’s <code>PATH</code>, you will need to manually add it via the <strong>System Environment Variables</strong>. This allows Vitis commands to be recognized from any terminal or command prompt.</li><li><strong>On Linux:</strong> You can source the Vitis environment setup script directly. This script configures all the necessary environment variables to enable the use of Vitis tools in your current terminal session. Run the following command:</li></ul>
 <pre><code>source /path/to/xilinx/Vitis/2024.2/settings64.sh</code></pre>
 <p>Replace <code>/path/to/xilinx</code> with the actual installation path where Vitis is installed on your system.</p>
-<p><strong>2.2 Copy the Hardware Description File (.xsa)</strong></p>
+<h4>2.2 Copy the Hardware Description File (.xsa)</h4>
 <p>Next, copy the.xsa file generated in last section (from the HDL build process) into the appropriate project directory within the no-OS repository. This.xsa file will be used as the hardware platform during the software build in Vitis.</p>
 <p>For Example:</p>
 <pre><code>cp /path/to/hdl/projects/adrv9009/zcu102/adrv9009_zcu102.sdk/system_top.xsa ~/adi/no-OS/projects/adrv9009/</code></pre>
 <p>Make sure to adjust the path to match the location of your <code>.xsa</code> file and cloned <code>no-OS</code> repository.</p>
-<p><strong>Step 3: Building the Software Project</strong></p>
+<h3>Step 3: Building the Software Project</h3>
 <p>With the <code>.xsa</code> hardware description file in place and the Vitis environment properly configured, you are now ready to build the software application for the ADRV9009 + ZCU102 setup using the <strong>no-OS framework</strong>.</p>
-<p><strong>3.1 Navigate to the Project Directory</strong></p>
+<h4>3.1 Navigate to the Project Directory</h4>
 <p>Change directory to the project folder where you previously copied the <code>.xsa</code> file:</p>
 <pre><code>cd ~/adi/no-OS/projects/adrv9009</code></pre>
-<p><strong>3.2 Run the Build Commands</strong></p>
+<h4>3.2 Run the Build Commands</h4>
 <p>Execute the following commands to build the project:</p>
-<pre><code># Clean any previous build artifacts (optional but recommended)make clean# Build the project using the Vitis toolchainmake</code></pre>
+<pre><code># Clean any previous build artifacts (optional but recommended)
+make clean
+# Build the project using the Vitis toolchain
+make</code></pre>
 <p>Now our project has been successfully build both on hardware and software side.</p>
-<p><strong>Step 4: Launching and Modifying the Vitis Project</strong></p>
+<h3>Step 4: Launching and Modifying the Vitis Project</h3>
 <p>After successfully building the software using the Makefile, the next step is to <strong>launch the Vitis IDE</strong> to inspect and modify the application code before deploying it to the hardware.</p>
-<p><strong>4.1 Launch Vitis</strong></p>
+<h4>4.1 Launch Vitis</h4>
 <ul><li>Open <strong>Vitis Classic</strong> (or the standard Vitis IDE if you're not using the classic version).</li><li>When prompted to select a workspace, choose the following directory:</li></ul>
 <pre><code>~/adi/no-OS/projects/adrv9009/build</code></pre>
 <ul><li><strong>Do not</strong> create a new application project when prompted. Simply <strong>close the "Create Application Project" wizard</strong>.</li></ul>
 <p>Vitis will automatically detect the existing project files and metadata within the selected workspace directory.</p>
-<p><strong>4.2 Understanding and Modifying the Application</strong></p>
+<h4>4.2 Understanding and Modifying the Application</h4>
 <p>The default reference design included in the no-OS project is configured primarily for <strong>transmission (Tx) os</strong> samples from DDR and storing of Received samples in DDR.</p>
 <p>To extend the functionality of the application to acheive adc-dac internal loopback we need to modify our main file and device configuration file. The files include:</p>
 <p><strong><em>1. headless.c (app/adrv9009/src)</em></strong></p>
@@ -186,55 +189,755 @@
 <p>In our case modification were made to headless.c for:</p>
 <ul><li>Initalization only</li></ul>
 <p>My version of headless.c is as below:</p>
-<pre><code>// Custom Design Includes#include &quot;xparameters.h&quot;// Must Includes#include &lt;stdio.h&gt;#include &quot;adi_hal.h&quot;#include &quot;no_os_spi.h&quot;#include &quot;no_os_error.h&quot;#include &quot;no_os_delay.h&quot;#include &quot;parameters.h&quot;#include &quot;no_os_util.h&quot;#include &quot;axi_dac_core.h&quot;#include &quot;axi_adc_core.h&quot;#include &quot;axi_dmac.h&quot;#ifndef ALTERA_PLATFORM#include &quot;xil_cache.h&quot;#include &quot;xilinx_gpio.h&quot;#include &quot;xilinx_spi.h&quot;#else#include &quot;altera_spi.h&quot;#include &quot;altera_gpio.h&quot;#endif#include &quot;talise.h&quot;#include &quot;talise_config.h&quot;#include &quot;app_config.h&quot;#include &quot;app_clocking.h&quot;#include &quot;app_jesd.h&quot;#include &quot;app_transceiver.h&quot;#include &quot;app_talise.h&quot;#include &quot;ad9528.h&quot;#include &quot;xuartps.h&quot;/************************Main Function**********************************//**********************************************************/int main(void){    adiHalErr_t err;    int status;    // Compute the lane rate from profile settings    uint32_t rx_lane_rate_khz = talInit.rx.rxProfile.rxOutputRate_kHz *                                talInit.jesd204Settings.framerA.M * (20 /                                no_os_hweight8(talInit.jesd204Settings.framerA.serializerLanesEnabled));    uint32_t rx_div40_rate_hz = rx_lane_rate_khz * (1000 / 40);    uint32_t tx_lane_rate_khz = talInit.tx.txProfile.txInputRate_kHz *                                talInit.jesd204Settings.deframerA.M * (20 /                                no_os_hweight8(talInit.jesd204Settings.deframerA.deserializerLanesEnabled));    uint32_t tx_div40_rate_hz = tx_lane_rate_khz * (1000 / 40);    uint32_t rx_os_lane_rate_khz = talInit.obsRx.orxProfile.orxOutputRate_kHz *                                   talInit.jesd204Settings.framerB.M * (20 /                                   no_os_hweight8(talInit.jesd204Settings.framerB.serializerLanesEnabled));    uint32_t rx_os_div40_rate_hz = rx_os_lane_rate_khz * (1000 / 40);    // Compute the local multiframe clock    uint32_t rx_lmfc_rate = (rx_lane_rate_khz * 100) /                            (talInit.jesd204Settings.framerA.K * talInit.jesd204Settings.framerA.F);    uint32_t tx_lmfc_rate = (tx_lane_rate_khz * 100) /                            (talInit.jesd204Settings.deframerA.K * 2 * talInit.jesd204Settings.deframerA.M /                            no_os_hweight8(talInit.jesd204Settings.deframerA.deserializerLanesEnabled));    uint32_t rx_os_lmfc_rate = (rx_os_lane_rate_khz * 100) /                               (talInit.jesd204Settings.framerB.K * talInit.jesd204Settings.framerB.F);    uint32_t lmfc_rate = no_os_min(rx_lmfc_rate, rx_os_lmfc_rate);    lmfc_rate = no_os_min(tx_lmfc_rate, lmfc_rate);    struct axi_adc_init rx_adc_init = {        &quot;rx_adc&quot;,        RX_CORE_BASEADDR,        TALISE_NUM_CHANNELS    };    struct axi_adc *rx_adc;   struct axi_adc_init rx_os_adc_init = {        &quot;rx_os_adc&quot;,        RX_OS_CORE_BASEADDR,        TALISE_NUM_CHANNELS / 2    };    struct axi_adc *rx_os_adc;*/    struct axi_dac_init tx_dac_init = {        &quot;tx_dac&quot;,        TX_CORE_BASEADDR,        TALISE_NUM_CHANNELS,        NULL,        3    };    struct axi_dac *tx_dac;#ifdef DMA_EXAMPLE    struct no_os_gpio_desc *gpio_plddrbypass;    struct no_os_gpio_init_param gpio_init_plddrbypass;    extern const uint32_t sine_lut_iq[1024];#endif#ifndef ALTERA_PLATFORM    struct xil_spi_init_param hal_spi_param = {#ifdef PLATFORM_MB        .type = SPI_PL,#else        .type = SPI_PS,#endif        .flags = SPI_CS_DECODE    };    struct xil_gpio_init_param hal_gpio_param = {#ifdef PLATFORM_MB        .type = GPIO_PL,#else        .type = GPIO_PS,#endif        .device_id = GPIO_DEVICE_ID    };#else    struct altera_spi_init_param hal_spi_param = {        .type = NIOS_II_SPI,        .base_address = SPI_BASEADDR    };    struct altera_gpio_init_param hal_gpio_param = {        .type = NIOS_II_GPIO,        .device_id = 0,        .base_address = GPIO_BASEADDR    };    hal.extra_gpio = &amp;hal_gpio_param;#endif    int t;    struct adi_hal hal[TALISE_DEVICE_ID_MAX];    taliseDevice_t tal[TALISE_DEVICE_ID_MAX];    for (t = TALISE_A; t &lt; TALISE_DEVICE_ID_MAX; t++) {        hal[t].extra_gpio = &amp;hal_gpio_param;        hal[t].extra_spi = &amp;hal_spi_param;        tal[t].devHalInfo = (void *) &amp;hal[t];    }    hal[TALISE_A].gpio_adrv_resetb_num = TRX_A_RESETB_GPIO;    hal[TALISE_A].spi_adrv_csn = ADRV_CS;#if defined(ZU11EG) || defined(FMCOMMS8_ZCU102)    hal[TALISE_B].gpio_adrv_resetb_num = TRX_B_RESETB_GPIO;    hal[TALISE_B].spi_adrv_csn = ADRV_B_CS;#endif#ifndef ALTERA_PLATFORM    Xil_ICacheEnable();    Xil_DCacheEnable();#endif    printf(&quot;Hello\n&quot;);    err = clocking_init(rx_div40_rate_hz,                        tx_div40_rate_hz,                        rx_os_div40_rate_hz,                        talInit.clocks.deviceClock_kHz,                        lmfc_rate);    if (err != ADIHAL_OK)        goto error_0;    err = jesd_init(rx_div40_rate_hz,                    tx_div40_rate_hz,                    rx_os_div40_rate_hz);    if (err != ADIHAL_OK)        goto error_1;    err = fpga_xcvr_init(rx_lane_rate_khz,                         tx_lane_rate_khz,                         rx_os_lane_rate_khz,                         talInit.clocks.deviceClock_kHz);    if (err != ADIHAL_OK)        goto error_2;    for (t = TALISE_A; t &lt; TALISE_DEVICE_ID_MAX; t++) {        err = talise_setup(&amp;tal[t], &amp;talInit);        if (err != ADIHAL_OK)            goto error_3;    }#if defined(ZU11EG) || defined(FMCOMMS8_ZCU102)    printf(&quot;Performing multi-chip synchronization...\n&quot;);    for (int i = 0; i &lt; 12; i++) {        for (t = TALISE_A; t &lt; TALISE_DEVICE_ID_MAX; t++) {            err = talise_multi_chip_sync(&amp;tal[t], i);            if (err != ADIHAL_OK)                goto error_3;        }    }#endif    ADIHAL_sysrefReq(tal[TALISE_A].devHalInfo, SYSREF_CONT_ON);    jesd_rx_watchdog();    jesd_status();#ifndef ADRV9008_1    status = axi_dac_init(&amp;tx_dac, &amp;tx_dac_init);    if (status) {        printf(&quot;axi_dac_init() failed with status %d\n&quot;, status);        goto error_3;    }#endif#ifndef ADRV9008_2    status = axi_adc_init(&amp;rx_adc, &amp;rx_adc_init);    if (status) {        printf(&quot;axi_adc_init() failed with status %d\n&quot;, status);        goto error_3;    }#endif#ifndef ADRV9008_1    /*status = axi_adc_init(&amp;rx_os_adc, &amp;rx_os_adc_init);    if (status) {        printf(&quot;OBS axi_adc_init() failed with status %d\n&quot;, status);        goto error_3;    }#endif#ifdef DMA_EXAMPLE    gpio_init_plddrbypass.extra = &amp;hal_gpio_param;#ifndef ALTERA_PLATFORM    gpio_init_plddrbypass.platform_ops = &amp;xil_gpio_ops;#else    gpio_init_plddrbypass.platform_ops = &amp;altera_gpio_ops;#endif    gpio_init_plddrbypass.number = DAC_FIFO_BYPASS_GPIO;    status = no_os_gpio_get(&amp;gpio_plddrbypass, &amp;gpio_init_plddrbypass);    if (status) {        printf(&quot;no_os_gpio_get() failed with status %d&quot;, status);        goto error_3;    }    no_os_gpio_direction_output(gpio_plddrbypass, 1);#ifndef ADRV9008_1    axi_dac_set_datasel(tx_dac, -1, AXI_DAC_DATA_SEL_DMA);#ifndef ALTERA_PLATFORM    Xil_DCacheFlush();#endif    struct axi_dma_transfer transfer_tx = {        .size = sizeof(sine_lut_iq),        .transfer_done = 0,#ifdef IIO_SUPPORT        .cyclic = CYCLIC,#else        .cyclic = NO,#endif        .src_addr = (uintptr_t)DAC_DDR_BASEADDR,        .dest_addr = 0    };    //axi_dmac_transfer_start(tx_dmac, &amp;transfer_tx);    Xil_DCacheInvalidateRange((uintptr_t)DAC_DDR_BASEADDR, sizeof(sine_lut_iq));    no_os_mdelay(1000);#endif    struct axi_dma_transfer pdm_rx = {        .size = 1024 * 32,        .transfer_done = 0,        .cyclic = NO,        .src_addr = 0,        .dest_addr = (uintptr_t)(DDR_MEM_BASEADDR + 0x800000)    };#ifndef ADRV9008_2    while (1) {    }#endif#endiferror_3:    fpga_xcvr_deinit();error_2:    jesd_deinit();error_1:    clocking_deinit();error_0:    printf(&quot;Bye\n&quot;);    return 0;}</code></pre>
-<p><strong>Step 5: Modifying talise_config.c</strong></p>
+<pre><code>// Custom Design Includes
+#include "xparameters.h"
+// Must Includes
+#include &lt;stdio.h&gt;
+#include "adi_hal.h"
+#include "no_os_spi.h"
+#include "no_os_error.h"
+#include "no_os_delay.h"
+#include "parameters.h"
+#include "no_os_util.h"
+#include "axi_dac_core.h"
+#include "axi_adc_core.h"
+#include "axi_dmac.h"
+#ifndef ALTERA_PLATFORM
+#include "xil_cache.h"
+#include "xilinx_gpio.h"
+#include "xilinx_spi.h"
+#else
+#include "altera_spi.h"
+#include "altera_gpio.h"
+#endif
+#include "talise.h"
+#include "talise_config.h"
+#include "app_config.h"
+#include "app_clocking.h"
+#include "app_jesd.h"
+#include "app_transceiver.h"
+#include "app_talise.h"
+#include "ad9528.h"
+#include "xuartps.h"
+/************************Main Function**********************************/
+/**********************************************************/
+int main(void)
+{
+    adiHalErr_t err;
+    int status;
+    // Compute the lane rate from profile settings
+    uint32_t rx_lane_rate_khz = talInit.rx.rxProfile.rxOutputRate_kHz *
+                                talInit.jesd204Settings.framerA.M * (20 /
+                                no_os_hweight8(talInit.jesd204Settings.framerA.serializerLanesEnabled));
+    uint32_t rx_div40_rate_hz = rx_lane_rate_khz * (1000 / 40);
+    uint32_t tx_lane_rate_khz = talInit.tx.txProfile.txInputRate_kHz *
+                                talInit.jesd204Settings.deframerA.M * (20 /
+                                no_os_hweight8(talInit.jesd204Settings.deframerA.deserializerLanesEnabled));
+    uint32_t tx_div40_rate_hz = tx_lane_rate_khz * (1000 / 40);
+    uint32_t rx_os_lane_rate_khz = talInit.obsRx.orxProfile.orxOutputRate_kHz *
+                                   talInit.jesd204Settings.framerB.M * (20 /
+                                   no_os_hweight8(talInit.jesd204Settings.framerB.serializerLanesEnabled));
+    uint32_t rx_os_div40_rate_hz = rx_os_lane_rate_khz * (1000 / 40);
+    // Compute the local multiframe clock
+    uint32_t rx_lmfc_rate = (rx_lane_rate_khz * 100) /
+                            (talInit.jesd204Settings.framerA.K * talInit.jesd204Settings.framerA.F);
+    uint32_t tx_lmfc_rate = (tx_lane_rate_khz * 100) /
+                            (talInit.jesd204Settings.deframerA.K * 2 * talInit.jesd204Settings.deframerA.M /
+                            no_os_hweight8(talInit.jesd204Settings.deframerA.deserializerLanesEnabled));
+    uint32_t rx_os_lmfc_rate = (rx_os_lane_rate_khz * 100) /
+                               (talInit.jesd204Settings.framerB.K * talInit.jesd204Settings.framerB.F);
+    uint32_t lmfc_rate = no_os_min(rx_lmfc_rate, rx_os_lmfc_rate);
+    lmfc_rate = no_os_min(tx_lmfc_rate, lmfc_rate);
+    struct axi_adc_init rx_adc_init = {
+        "rx_adc",
+        RX_CORE_BASEADDR,
+        TALISE_NUM_CHANNELS
+    };
+    struct axi_adc *rx_adc;
+   struct axi_adc_init rx_os_adc_init = {
+        "rx_os_adc",
+        RX_OS_CORE_BASEADDR,
+        TALISE_NUM_CHANNELS / 2
+    };
+    struct axi_adc *rx_os_adc;*/
+    struct axi_dac_init tx_dac_init = {
+        "tx_dac",
+        TX_CORE_BASEADDR,
+        TALISE_NUM_CHANNELS,
+        NULL,
+        3
+    };
+    struct axi_dac *tx_dac;
+#ifdef DMA_EXAMPLE
+    struct no_os_gpio_desc *gpio_plddrbypass;
+    struct no_os_gpio_init_param gpio_init_plddrbypass;
+    extern const uint32_t sine_lut_iq[1024];
+#endif
+#ifndef ALTERA_PLATFORM
+    struct xil_spi_init_param hal_spi_param = {
+#ifdef PLATFORM_MB
+        .type = SPI_PL,
+#else
+        .type = SPI_PS,
+#endif
+        .flags = SPI_CS_DECODE
+    };
+    struct xil_gpio_init_param hal_gpio_param = {
+#ifdef PLATFORM_MB
+        .type = GPIO_PL,
+#else
+        .type = GPIO_PS,
+#endif
+        .device_id = GPIO_DEVICE_ID
+    };
+#else
+    struct altera_spi_init_param hal_spi_param = {
+        .type = NIOS_II_SPI,
+        .base_address = SPI_BASEADDR
+    };
+    struct altera_gpio_init_param hal_gpio_param = {
+        .type = NIOS_II_GPIO,
+        .device_id = 0,
+        .base_address = GPIO_BASEADDR
+    };
+    hal.extra_gpio = &amp;hal_gpio_param;
+#endif
+    int t;
+    struct adi_hal hal[TALISE_DEVICE_ID_MAX];
+    taliseDevice_t tal[TALISE_DEVICE_ID_MAX];
+    for (t = TALISE_A; t &lt; TALISE_DEVICE_ID_MAX; t++) {
+        hal[t].extra_gpio = &amp;hal_gpio_param;
+        hal[t].extra_spi = &amp;hal_spi_param;
+        tal[t].devHalInfo = (void *) &amp;hal[t];
+    }
+    hal[TALISE_A].gpio_adrv_resetb_num = TRX_A_RESETB_GPIO;
+    hal[TALISE_A].spi_adrv_csn = ADRV_CS;
+#if defined(ZU11EG) || defined(FMCOMMS8_ZCU102)
+    hal[TALISE_B].gpio_adrv_resetb_num = TRX_B_RESETB_GPIO;
+    hal[TALISE_B].spi_adrv_csn = ADRV_B_CS;
+#endif
+#ifndef ALTERA_PLATFORM
+    Xil_ICacheEnable();
+    Xil_DCacheEnable();
+#endif
+    printf("Hello\n");
+    err = clocking_init(rx_div40_rate_hz,
+                        tx_div40_rate_hz,
+                        rx_os_div40_rate_hz,
+                        talInit.clocks.deviceClock_kHz,
+                        lmfc_rate);
+    if (err != ADIHAL_OK)
+        goto error_0;
+    err = jesd_init(rx_div40_rate_hz,
+                    tx_div40_rate_hz,
+                    rx_os_div40_rate_hz);
+    if (err != ADIHAL_OK)
+        goto error_1;
+    err = fpga_xcvr_init(rx_lane_rate_khz,
+                         tx_lane_rate_khz,
+                         rx_os_lane_rate_khz,
+                         talInit.clocks.deviceClock_kHz);
+    if (err != ADIHAL_OK)
+        goto error_2;
+    for (t = TALISE_A; t &lt; TALISE_DEVICE_ID_MAX; t++) {
+        err = talise_setup(&amp;tal[t], &amp;talInit);
+        if (err != ADIHAL_OK)
+            goto error_3;
+    }
+#if defined(ZU11EG) || defined(FMCOMMS8_ZCU102)
+    printf("Performing multi-chip synchronization...\n");
+    for (int i = 0; i &lt; 12; i++) {
+        for (t = TALISE_A; t &lt; TALISE_DEVICE_ID_MAX; t++) {
+            err = talise_multi_chip_sync(&amp;tal[t], i);
+            if (err != ADIHAL_OK)
+                goto error_3;
+        }
+    }
+#endif
+    ADIHAL_sysrefReq(tal[TALISE_A].devHalInfo, SYSREF_CONT_ON);
+    jesd_rx_watchdog();
+    jesd_status();
+#ifndef ADRV9008_1
+    status = axi_dac_init(&amp;tx_dac, &amp;tx_dac_init);
+    if (status) {
+        printf("axi_dac_init() failed with status %d\n", status);
+        goto error_3;
+    }
+#endif
+#ifndef ADRV9008_2
+    status = axi_adc_init(&amp;rx_adc, &amp;rx_adc_init);
+    if (status) {
+        printf("axi_adc_init() failed with status %d\n", status);
+        goto error_3;
+    }
+#endif
+#ifndef ADRV9008_1
+    /*status = axi_adc_init(&amp;rx_os_adc, &amp;rx_os_adc_init);
+    if (status) {
+        printf("OBS axi_adc_init() failed with status %d\n", status);
+        goto error_3;
+    }
+#endif
+#ifdef DMA_EXAMPLE
+    gpio_init_plddrbypass.extra = &amp;hal_gpio_param;
+#ifndef ALTERA_PLATFORM
+    gpio_init_plddrbypass.platform_ops = &amp;xil_gpio_ops;
+#else
+    gpio_init_plddrbypass.platform_ops = &amp;altera_gpio_ops;
+#endif
+    gpio_init_plddrbypass.number = DAC_FIFO_BYPASS_GPIO;
+    status = no_os_gpio_get(&amp;gpio_plddrbypass, &amp;gpio_init_plddrbypass);
+    if (status) {
+        printf("no_os_gpio_get() failed with status %d", status);
+        goto error_3;
+    }
+    no_os_gpio_direction_output(gpio_plddrbypass, 1);
+#ifndef ADRV9008_1
+    axi_dac_set_datasel(tx_dac, -1, AXI_DAC_DATA_SEL_DMA);
+#ifndef ALTERA_PLATFORM
+    Xil_DCacheFlush();
+#endif
+    struct axi_dma_transfer transfer_tx = {
+        .size = sizeof(sine_lut_iq),
+        .transfer_done = 0,
+#ifdef IIO_SUPPORT
+        .cyclic = CYCLIC,
+#else
+        .cyclic = NO,
+#endif
+        .src_addr = (uintptr_t)DAC_DDR_BASEADDR,
+        .dest_addr = 0
+    };
+    //axi_dmac_transfer_start(tx_dmac, &amp;transfer_tx);
+    Xil_DCacheInvalidateRange((uintptr_t)DAC_DDR_BASEADDR, sizeof(sine_lut_iq));
+    no_os_mdelay(1000);
+#endif
+    struct axi_dma_transfer pdm_rx = {
+        .size = 1024 * 32,
+        .transfer_done = 0,
+        .cyclic = NO,
+        .src_addr = 0,
+        .dest_addr = (uintptr_t)(DDR_MEM_BASEADDR + 0x800000)
+    };
+#ifndef ADRV9008_2
+    while (1) {
+    }
+#endif
+#endif
+error_3:
+    fpga_xcvr_deinit();
+error_2:
+    jesd_deinit();
+error_1:
+    clocking_deinit();
+error_0:
+    printf("Bye\n");
+    return 0;
+}</code></pre>
+<h3>Step 5: Modifying talise_config.c</h3>
 <p><strong>talise_config.c</strong> is the main file that configures all the necessary configuration paramters of ADRV9009 like sampling rate etc. My version of of talise_config is as below:</p>
-<pre><code>/** * \file adrv9009/profiles/tx_bw200_ir245p76_rx_bw200_or245p76_orx_bw200_or245p76_dc245p76/talise_config.c * \brief Contains Talise configuration settings for the Talise API * * Copyright 2015-2017 Analog Devices Inc. * Released under the AD9378-AD9379 API license, for more information see the &quot;LICENSE.txt&quot; file in this zip file. * * The top level structure taliseDevice_t talDevice uses keyword * extern to allow the application layer main() to have visibility * to these settings. * * This file may not be fully complete for the end user application and * may need to updated for AGC, GPIO, and DAC full scale settings. * To create a full initialisation routine, the user should also refer to the * Iron Python initialisation routine generated by the GUI, and also the Talise User Guide. * */#include &quot;talise_types.h&quot;#include &quot;talise_config.h&quot;#include &quot;talise_error.h&quot;#include &quot;talise_agc.h&quot;#ifdef ADI_ZYNQ_PLATFORM#include &quot;zynq_platform.h&quot;#endifint16_t txFirCoefs[20] = {33, -77, 123, -158, 171, -112, -155, 1040, -3011, 20121, -3011, 1040, -155, -112, 171, -158, 123, -77, 33, 0};int16_t rxFirCoefs[48] = {-7, -23, 33, 50, -70, -110, 144, 205, -259, -356, 437, 581, -698, -916, 1082, 1415, -1655, -2209, 2567, 3615, -4351, -7169, 9329, 31129, 31129, 9329, -7169, -4351, 3615, 2567, -2209, -1655, 1415, 1082, -916, -698, 581, 437, -356, -259, 205, 144, -110, -70, 50,  33, -23, -7};int16_t obsrxFirCoefs[48] = {-7, -21, 31, 48, -67, -106, 124, 164, -275, -334, 440, 552, -694, -872, 1069, 1351, -1633, -2111, 2541, 3477, -4295, -6877, 9433, 30825, 30825, 9433, -6877, -4295, 3477, 2541, -2111, -1633, 1351, 1069, -872, -694, 552, 440, -334, -275, 164, 124, -106, -67, 48, 31, -21, 7};#ifdef ADI_ZYNQ_PLATFORM /** &lt; Insert Customer Platform HAL State Container here&gt;*//* * Platform Layer SPI settings - this structure is specific to ADI&#x27;s platform layer code. * User should replace with their own structure or settings for their hardware */zynqSpiSettings_t spiDev1 = {	.chipSelectIndex = 1,	.writeBitPolarity = 0,	.longInstructionWord = 1,	.CPHA = 0,	.CPOL = 0,	.mode = 0,	.spiClkFreq_Hz = 25000000};/* * Platform Layer settings - this structure is specific to ADI&#x27;s platform layer code. * User should replace with their own structure or settings for their hardware * The structure is held in taliseDevice_t below as a void pointer, allowing * the customer to pass any information for their specific hardware down to the * hardware layer code. */zynqAdiDev_t talDevHalInfo = {	.devIndex = 1,	.spiSettings = &amp;spiDev1,	.spiErrCode = 0,	.timerErrCode = 0,	.gpioErrCode = 0,	.logLevel = ADIHAL_LOG_ALL};#endif/** *  TalDevice a structure used by the Talise API to hold the platform hardware *  structure information, as well as an internal Talise API state container *  (devStateInfo) of runtime information used by the API. **/taliseDevice_t talDevice = {#ifdef ADI_ZYNQ_PLATFORM	/* Void pointer of users platform HAL settings to pass to HAL layer calls	 * Talise API does not use the devHalInfo member */	.devHalInfo = &amp;talDevHalInfo,#else	.devHalInfo = NULL,     /* &lt; Insert Customer Platform HAL State Container here&gt;*/#endif	/* devStateInfo is maintained internal to the Talise API, just create the memory */	.devStateInfo = {0}};taliseInit_t talInit = {	/* SPI settings */	.spiSettings =	{		.MSBFirst            = 1,  /* 1 = MSBFirst, 0 = LSBFirst */		.enSpiStreaming      = 0,  /* Not implemented in ADIs platform layer. SW feature to improve SPI throughput */		.autoIncAddrUp       = 1,  /* Not implemented in ADIs platform layer. For SPI Streaming, set address increment direction. 1= next addr = addr+1, 0:addr=addr-1 */		.fourWireMode        = 1,  /* 1: Use 4-wire SPI, 0: 3-wire SPI (SDIO pin is bidirectional). NOTE: ADI&#x27;s FPGA platform always uses 4-wire mode */		.cmosPadDrvStrength  = TAL_CMOSPAD_DRV_2X /* Drive strength of CMOS pads when used as outputs (SDIO, SDO, GP_INTERRUPT, GPIO 1, GPIO 0) */	},	/* Rx settings */	.rx =	{		.rxProfile =		{			.rxFir =			{				.gain_dB = -6,                /* filter gain */				.numFirCoefs = 48,            /* number of coefficients in the FIR filter */				.coefs = &amp;rxFirCoefs[0]			},			.rxFirDecimation = 2,            /* Rx FIR decimation (1,2,4) */			.rxDec5Decimation = 4,            /* Decimation of Dec5 or Dec4 filter (5,4) */			.rhb1Decimation = 1,            /* RX Half band 1 decimation (1 or 2) */			.rxOutputRate_kHz = 245760,            /* Rx IQ data rate in kHz */			.rfBandwidth_Hz = 100000000,    /* The Rx RF passband bandwidth for the profile */			.rxBbf3dBCorner_kHz = 100000,    /* Rx BBF 3dB corner in kHz */			.rxAdcProfile = {185, 141, 172, 90, 1280, 942, 1332, 90, 1368, 46, 1016, 19, 48, 48, 37, 208, 0, 0, 0, 0, 52, 0, 7, 6, 42, 0, 7, 6, 42, 0, 25, 27, 0, 0, 25, 27, 0, 0, 165, 44, 31, 905},            /* pointer to custom ADC profile */			.rxDdcMode = TAL_RXDDC_BYPASS,   /* Rx DDC mode */			.rxNcoShifterCfg =			{				.bandAInputBandWidth_kHz = 0,				.bandAInputCenterFreq_kHz = 0,				.bandANco1Freq_kHz = 0,				.bandANco2Freq_kHz = 0,				.bandBInputBandWidth_kHz = 0,				.bandBInputCenterFreq_kHz = 0,				.bandBNco1Freq_kHz = 0,				.bandBNco2Freq_kHz = 0			}		},		.framerSel = TAL_FRAMER_A,            /* Rx JESD204b framer configuration */		.rxGainCtrl =		{			.gainMode = TAL_AGCFAST,            /* taliserxGainMode_t gainMode */			.rx1GainIndex = 255,            /* uint8_t rx1GainIndex */			.rx2GainIndex = 255,            /* uint8_t rx2GainIndex */			.rx1MaxGainIndex = 255,            /* uint8_t rx1MaxGainIndex */			.rx1MinGainIndex = 195,            /* uint8_t rx1MinGainIndex */			.rx2MaxGainIndex = 255,            /* uint8_t rx2MaxGainIndex */			.rx2MinGainIndex = 195            /* uint8_t rx2MinGainIndex */		},		.rxChannels = TAL_RX1RX2,                /* The desired Rx Channels to enable during initialization */	},	/* Tx settings */	.tx =	{		.txProfile =		{			.dacDiv = 1,                        /* The divider used to generate the DAC clock */			.txFir =			{				.gain_dB = 0,                        /* filter gain */				.numFirCoefs = 20,                    /* number of coefficients in the FIR filter */				.coefs = &amp;txFirCoefs[0]			},			.txFirInterpolation = 1,                    /* The Tx digital FIR filter interpolation (1,2,4) */			.thb1Interpolation = 2,                    /* Tx Halfband1 filter interpolation (1,2) */			.thb2Interpolation = 2,                    /* Tx Halfband2 filter interpolation (1,2)*/			.thb3Interpolation = 2,                    /* Tx Halfband3 filter interpolation (1,2)*/			.txInt5Interpolation = 1,                    /* Tx Int5 filter interpolation (1,5) */			.txInputRate_kHz = 245760,                    /* Primary Signal BW */			.primarySigBandwidth_Hz = 75000000,    /* The Rx RF passband bandwidth for the profile */			.rfBandwidth_Hz = 200000000,            /* The Tx RF passband bandwidth for the profile */			.txDac3dBCorner_kHz = 200000,                /* The DAC filter 3dB corner in kHz */			.txBbf3dBCorner_kHz = 100000,                /* The BBF 3dB corner in kHz */			.loopBackAdcProfile = {243, 143, 181, 90, 1280, 485, 1275, 37, 1317, 23, 797, 35, 48, 48, 30, 174, 0, 0, 0, 0, 44, 0, 7, 6, 42, 0, 7, 6, 42, 0, 25, 27, 0, 0, 25, 27, 0, 0, 165, 44, 31, 905}		},		.deframerSel = TAL_DEFRAMER_A,                    /* Talise JESD204b deframer config for the Tx data path */		.txChannels = TAL_TX1TX2,                            /* The desired Tx channels to enable during initialization */		.txAttenStepSize = TAL_TXATTEN_0P05_DB,            /* Tx Attenuation step size */		.tx1Atten_mdB = 0,                            /* Initial Tx1 Attenuation */		.tx2Atten_mdB = 10000,                            /* Initial Tx2 Attenuation */		.disTxDataIfPllUnlock = TAL_TXDIS_TX_RAMP_DOWN_TO_ZERO    /* Options to disable the transmit data when the RFPLL unlocks. */	},	/* ObsRx settings */	.obsRx =	{		.orxProfile =		{			.rxFir =			{				.gain_dB = -6,                /* filter gain */				.numFirCoefs = 48,            /* number of coefficients in the FIR filter */				.coefs = &amp;obsrxFirCoefs[0]			},			.rxFirDecimation = 2,            /* Rx FIR decimation (1,2,4) */			.rxDec5Decimation = 4,            /* Decimation of Dec5 or Dec4 filter (5,4) */			.rhb1Decimation = 1,            /* RX Half band 1 decimation (1 or 2) */			.orxOutputRate_kHz = 245760,            /* Rx IQ data rate in kHz */			.rfBandwidth_Hz = 200000000,    /* The Rx RF passband bandwidth for the profile */			.rxBbf3dBCorner_kHz = 225000,    /* Rx BBF 3dB corner in kHz */			.orxLowPassAdcProfile = {185, 141, 172, 90, 1280, 942, 1332, 90, 1368, 46, 1016, 19, 48, 48, 37, 208, 0, 0, 0, 0, 52, 0, 7, 6, 42, 0, 7, 6, 42, 0, 25, 27, 0, 0, 25, 27, 0, 0, 165, 44, 31, 905},			.orxBandPassAdcProfile = {185, 141, 172, 90, 1280, 942, 1332, 90, 1368, 46, 1016, 19, 48, 48, 37, 208, 0, 0, 0, 0, 52, 0, 7, 6, 42, 0, 7, 6, 42, 0, 25, 27, 0, 0, 25, 27, 0, 0, 165, 44, 31, 905},			.orxDdcMode = TAL_ORXDDC_DISABLED,   /* ORx DDC mode */			.orxMergeFilter  = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}		},		.orxGainCtrl =		{			.gainMode = TAL_MGC,			.orx1GainIndex = 255,			.orx2GainIndex = 255,			.orx1MaxGainIndex = 255,			.orx1MinGainIndex = 195,			.orx2MaxGainIndex = 255,			.orx2MinGainIndex = 195		},		.framerSel = TAL_FRAMER_B,                /* ObsRx JESD204b framer configuration */		.obsRxChannelsEnable = TAL_ORX1ORX2,        /* The desired ObsRx Channels to enable during initialization */		.obsRxLoSource = TAL_OBSLO_RF_PLL                /* The ORx mixers can use the TX_PLL */	},	/* Digital Clock Settings */	.clocks =	{		.deviceClock_kHz = 245760,            /* CLKPLL and device reference clock frequency in kHz */		.clkPllVcoFreq_kHz = 9830400,        /* CLKPLL VCO frequency in kHz */		.clkPllHsDiv = TAL_HSDIV_2P5,            /* CLKPLL high speed clock divider */		.rfPllUseExternalLo = 0,                /* 1= Use external LO for RF PLL, 0 = use internal LO generation for RF PLL */		.rfPllPhaseSyncMode = TAL_RFPLLMCS_NOSYNC                /* RFPLL MCS (Phase sync) mode */	},	/* JESD204B settings */	.jesd204Settings =	{		/* Framer A settings */		.framerA =		{			.bankId = 1,                    /* JESD204B Configuration Bank ID -extension to Device ID (Valid 0..15) */			.deviceId = 0,                    /* JESD204B Configuration Device ID - link identification number. (Valid 0..255) */			.lane0Id = 0,                    /* JESD204B Configuration starting Lane ID.  If more than one lane used, each lane will increment from the Lane0 ID. (Valid 0..31) */			.M = 4,                            /* number of ADCs (0, 2, or 4) - 2 ADCs per receive chain */			.K = 32,                        /* number of frames in a multiframe (default=32), F*K must be a multiple of 4. (F=2*M/numberOfLanes) */			.F = 4,                            /* F (number of bytes per frame) */			.Np = 16,                            /* Np (converter sample resolution) */			.scramble = 1,                    /* scrambling off if framerScramble= 0, if framerScramble&gt;0 scramble is enabled. */			.externalSysref = 1,            /* 0=use internal SYSREF, 1= use external SYSREF */			.serializerLanesEnabled = 0x03,    /* serializerLanesEnabled - bit per lane, [0] = Lane0 enabled, [1] = Lane1 enabled */			.serializerLaneCrossbar = 0xE4,    /* serializerLaneCrossbar */			.lmfcOffset = 31,                /* lmfcOffset - LMFC offset value for deterministic latency setting */			.newSysrefOnRelink = 0,            /* newSysrefOnRelink */			.syncbInSelect = 0,                /* syncbInSelect; */			.overSample = 0,                    /* 1=overSample, 0=bitRepeat */			.syncbInLvdsMode = 1,			.syncbInLvdsPnInvert = 0,			.enableManualLaneXbar = 0 /* 0=auto, 1=manual */		},		/* Framer B settings */		.framerB =		{			.bankId = 0,                    /* JESD204B Configuration Bank ID -extension to Device ID (Valid 0..15) */			.deviceId = 0,                    /* JESD204B Configuration Device ID - link identification number. (Valid 0..255) */			.lane0Id = 0,                    /* JESD204B Configuration starting Lane ID.  If more than one lane used, each lane will increment from the Lane0 ID. (Valid 0..31) */			.M = 2,                            /* number of ADCs (0, 2, or 4) - 2 ADCs per receive chain */			.K = 32,                        /* number of frames in a multiframe (default=32), F*K must be a multiple of 4. (F=2*M/numberOfLanes) */			.F = 2,                            /* F (number of bytes per frame) */			.Np = 16,                            /* Np (converter sample resolution) */			.scramble = 1,                    /* scrambling off if framerScramble= 0, if framerScramble&gt;0 scramble is enabled. */			.externalSysref = 1,            /* 0=use internal SYSREF, 1= use external SYSREF */			.serializerLanesEnabled = 0x0C,    /* serializerLanesEnabled - bit per lane, [0] = Lane0 enabled, [1] = Lane1 enabled */			.serializerLaneCrossbar = 0xE4,    /* serializerLaneCrossbar */			.lmfcOffset = 31,                /* lmfcOffset - LMFC offset value for deterministic latency setting */			.newSysrefOnRelink = 0,            /* newSysrefOnRelink */			.syncbInSelect = 1,                /* syncbInSelect; */			.overSample = 0,                    /* 1=overSample, 0=bitRepeat */			.syncbInLvdsMode = 1,			.syncbInLvdsPnInvert = 0,			.enableManualLaneXbar = 0 /* 0=auto, 1=manual */		},		/* Deframer A settings */		.deframerA =		{			.bankId = 0,                    /* bankId extension to Device ID (Valid 0..15) */			.deviceId = 0,                    /* deviceId  link identification number. (Valid 0..255) */			.lane0Id = 0,                    /* lane0Id Lane0 ID. (Valid 0..31) */			.M = 4,                            /* M  number of DACss (0, 2, or 4) - 2 DACs per transmit chain */			.K = 32,                        /* K  #frames in a multiframe (default=32), F*K=multiple of 4. (F=2*M/numberOfLanes) */			.scramble = 1,                    /* scramble  scrambling off if scramble= 0 */			.externalSysref = 1,            /* externalSysref  0= use internal SYSREF, 1= external SYSREF */			.deserializerLanesEnabled = 0x0F,    /* deserializerLanesEnabled  bit per lane, [0] = Lane0 enabled */			.deserializerLaneCrossbar = 0xE4,    /* deserializerLaneCrossbar */			.lmfcOffset = 17,                /* lmfcOffset	 LMFC offset value to adjust deterministic latency */			.newSysrefOnRelink = 0,            /* newSysrefOnRelink */			.syncbOutSelect = 0,                /* SYNCBOUT0/1 select */			.Np = 16,                /* Np (converter sample resolution) */			.syncbOutLvdsMode = 1,			.syncbOutLvdsPnInvert = 0,			.syncbOutCmosSlewRate = 0,			.syncbOutCmosDriveLevel = 0,			.enableManualLaneXbar = 0 /* 0=auto, 1=manual */		},		/* Deframer B settings */		.deframerB =		{			.bankId = 0,                    /* bankId extension to Device ID (Valid 0..15) */			.deviceId = 0,                    /* deviceId  link identification number. (Valid 0..255) */			.lane0Id = 0,                    /* lane0Id Lane0 ID. (Valid 0..31) */			.M = 0,                            /* M  number of DACss (0, 2, or 4) - 2 DACs per transmit chain */			.K = 32,                        /* K  #frames in a multiframe (default=32), F*K=multiple of 4. (F=2*M/numberOfLanes) */			.scramble = 1,                    /* scramble  scrambling off if scramble= 0 */			.externalSysref = 1,            /* externalSysref  0= use internal SYSREF, 1= external SYSREF */			.deserializerLanesEnabled = 0x00,    /* deserializerLanesEnabled  bit per lane, [0] = Lane0 enabled */			.deserializerLaneCrossbar = 0xE4,    /* deserializerLaneCrossbar */			.lmfcOffset = 0,                /* lmfcOffset	 LMFC offset value to adjust deterministic latency */			.newSysrefOnRelink = 0,            /* newSysrefOnRelink */			.syncbOutSelect = 1,                /* SYNCBOUT0/1 select */			.Np = 16,                /* Np (converter sample resolution) */			.syncbOutLvdsMode = 1,			.syncbOutLvdsPnInvert = 0,			.syncbOutCmosSlewRate = 0,			.syncbOutCmosDriveLevel = 0,			.enableManualLaneXbar = 0 /* 0=auto, 1=manual */		},		.serAmplitude = 15,                    /* Serializer amplitude setting. Default = 15. Range is 0..15 */		.serPreEmphasis = 1,                /* Serializer pre-emphasis setting. Default = 1 Range is 0..4 */		.serInvertLanePolarity = 0,            /* Serializer Lane PN inversion select. Default = 0. Where, bit[0] = 1 will invert lane [0], bit[1] = 1 will invert lane 1, etc. */		.desInvertLanePolarity = 0,            /* Deserializer Lane PN inversion select.  bit[0] = 1 Invert PN of Lane 0, bit[1] = Invert PN of Lane 1, etc */		.desEqSetting = 1,                    /* Deserializer Equalizer setting. Applied to all deserializer lanes. Range is 0..4 */		.sysrefLvdsMode = 1,                /* Use LVDS inputs on Talise for SYSREF */		.sysrefLvdsPnInvert = 0              /*0= Do not PN invert SYSREF */	}};//Only needs to be called if user wants to setup AGC parametersstatic taliseAgcCfg_t rxAgcCtrl = {	4,	255,	195,	255,	195,	30720,  /* AGC gain update time in us (125us-250us - based on IQ data rate - set for 125us @ 245.76 Mhz) */	10,	10,	16,	0,	1,	0,	0,	0,	1,	31,	246,	4,	1,          /*!&lt;1- bit field to enable the multiple time constants in AGC loop for fast attack and fast recovery to max gain. */	/* agcPower */	{		1,      /*!&lt;1-bit field, enables the Rx power measurement block. */		1,      /*!&lt;1-bit field, allows using Rx PFIR for power measurement. */		0,      /*!&lt;1-bit field, allows to use the output of the second digital offset block in the Rx datapath for power measurement. */		9,      /*!&lt;AGC power measurement detect lower 0 threshold. Default = -12dBFS == 5, 7-bit register value where max = 0x7F, min = 0x00 */		2,      /*!&lt;AGC power measurement detect lower 1 threshold. Default = (offset) 4dB == 0, 4-bit register value where  max = 0xF, min = 0x00 */		4,      /*!&lt;AGC power measurement detect lower 0 recovery gain step. Default = 2dB - based on gain table step  size, 5-bit register value where max = 0x1F, min = 0x00 */		4,      /*!&lt;AGC power measurement detect lower 1 recovery gain step. Default = 4dB - based on gain table step size, 5-bit register value where max = 0x1F, min = 0x00 */		5,      /*!&lt; power measurement duration used by the decimated power block. Default = 0x05, 5-bit register value where max = 0x1F, min = 0x00 */		5,      /*!&lt;Allows power detection of data for a specific slice of the gain update counter. 16-bit register value (currently not used) */		1,      /*!&lt;Allows power detection of data for a specific slice of the gain update counter. 16-bit register value (currently not used) */		5,      /*!&lt;Allows power detection of data for a specific slice of the gain update counter. 16-bit register value (currently not used) */		1,      /*!&lt;Allows power detection of data for a specific slice of the gain update counter. 16-bit register value (currently not used) */		2,      /*!&lt;Default value should be 2*/		0,		0	},	/* agcPeak */	{		205,        /*!&lt;1st update interval for the multiple time constant in AGC loop mode, Default:205. */		2,          /*!&lt;sets the 2nd update interval for the multiple time constant in AGC loop mode. Calculated as a multiple of  agcUnderRangeLowInterval  , Default: 4 */		4,          /*!&lt;sets the 3rd update interval for the multiple time constant in AGC loop mode. Calculated as a multiple of agcUnderRangeMidInterval and agcUnderRangeLowInterval, Default: 4 */		39,         /*!&lt;AGC APD high threshold. Default=0x1F, 6-bit register value where max=0x3F, min =0x00 */		49,         /*!&lt;AGC APD peak detect high threshold. default = 0x1F, 6-bit register value where max = 0x3F, min = 0x00.  Set to 3dB below apdHighThresh */		23,         /*!&lt;AGC APD peak detect low threshold. default = 3dB below high threshold, 6-bit register value where max =0x3F, min = 0x00 */		19,         /*!&lt;AGC APD peak detect low threshold. default = 3dB below high threshold, 6-bit register value where max = 0x3F, min = 0x00 . Set to 3dB below apdLowThresh  */		6,          /*!&lt;AGC APD peak detect upper threshold count. Default = 0x06 8-bit register value where max = 0xFF, min = 0x20  */		3,          /*!&lt;AGC APD peak detect lower threshold count. Default = 0x03, 8-bit register value where max = 0xFF, min = 0x00  */		4,          /*!&lt;AGC APD peak detect attack gain step. Default = 2dB step - based on gain table step size, 5-bit register  value, where max = 0x1F, min = 0x00  */		2,          /*!&lt;AGC APD gain index step size. Recommended to be same as hb2GainStepRecovery. Default = 0x00, 5-bit register value where max = 0x1F, min = 0x00  */		1,          /*!&lt;1-bit field, enables or disables the HB2 overload detector.  */		1,          /*!&lt;3-bit field. Sets the window of clock cycles (at the HB2 output rate) to meet the overload count. */		1,          /*!&lt;4-bit field. Sets the number of actual overloads required to trigger the overload signal.  */		181,        /*!&lt;AGC decimator output high threshold. Default = 0xB5, 8-bit register value where max = 0xFF, min = 0x00 */		45,         /*!&lt;AGC decimator output low threshold. Default = 0x80, 8-bit register value where max = 0xFF, min = 0x00 */		90,         /*!&lt;AGC decimator output low threshold. Default = 0x80, 8-bit register value where max = 0xFF, min = 0x00 */		128,        /*!&lt;AGC decimator output low threshold. Default = 0x80, 8-bit register value where max = 0xFF, min = 0x00 */		6,          /*!&lt;AGC HB2 output upper threshold count. Default = 0x06, 8-bit register value where max = 0xFF, min =  0x20 */		3,          /*!&lt;AGC HB2 output lower threshold count. Default = 0x03, 8-bit register value where max = 0xFF, min = 0x00 */		2,          /*!&lt;AGC decimator gain index step size. Default = 0x00, 5-bit register value where max = 0x1F, min = 0x00 */		4,          /*!&lt;AGC HB2 gain index step size, when the HB2 Low Overrange interval 0 triggers a programmable number  of times. Default = 0x08, 5-bit register value where max = 0x1F, min = 0x00 */		8,          /*!&lt;AGC HB2 gain index step size, when the HB2 Low Overrange interval 1 triggers a programmable number of times. Default = 0x04, 5-bit register value where max = 0x1F, min = 0x00 */		4,          /*!&lt;AGC decimator output attack gain step. Default = 2dB step - based on gain table step size, 5-bit register value, where max = 0x1F, min = 0x00 */		1,		0,		0	}};</code></pre>
-<p><strong>Step 6: Modifying talise_config_ad9528.h</strong></p>
+<pre><code>/**
+ * \file adrv9009/profiles/tx_bw200_ir245p76_rx_bw200_or245p76_orx_bw200_or245p76_dc245p76/talise_config.c
+ * \brief Contains Talise configuration settings for the Talise API
+ *
+ * Copyright 2015-2017 Analog Devices Inc.
+ * Released under the AD9378-AD9379 API license, for more information see the "LICENSE.txt" file in this zip file.
+ *
+ * The top level structure taliseDevice_t talDevice uses keyword
+ * extern to allow the application layer main() to have visibility
+ * to these settings.
+ *
+ * This file may not be fully complete for the end user application and
+ * may need to updated for AGC, GPIO, and DAC full scale settings.
+ * To create a full initialisation routine, the user should also refer to the
+ * Iron Python initialisation routine generated by the GUI, and also the Talise User Guide.
+ *
+ */
+#include "talise_types.h"
+#include "talise_config.h"
+#include "talise_error.h"
+#include "talise_agc.h"
+#ifdef ADI_ZYNQ_PLATFORM
+#include "zynq_platform.h"
+#endif
+int16_t txFirCoefs[20] = {33, -77, 123, -158, 171, -112, -155, 1040, -3011, 20121, -3011, 1040, -155, -112, 171, -158, 123, -77, 33, 0};
+int16_t rxFirCoefs[48] = {-7, -23, 33, 50, -70, -110, 144, 205, -259, -356, 437, 581, -698, -916, 1082, 1415, -1655, -2209, 2567, 3615, -4351, -7169, 9329, 31129, 31129, 9329, -7169, -4351, 3615, 2567, -2209, -1655, 1415, 1082, -916, -698, 581, 437, -356, -259, 205, 144, -110, -70, 50,  33, -23, -7};
+int16_t obsrxFirCoefs[48] = {-7, -21, 31, 48, -67, -106, 124, 164, -275, -334, 440, 552, -694, -872, 1069, 1351, -1633, -2111, 2541, 3477, -4295, -6877, 9433, 30825, 30825, 9433, -6877, -4295, 3477, 2541, -2111, -1633, 1351, 1069, -872, -694, 552, 440, -334, -275, 164, 124, -106, -67, 48, 31, -21, 7};
+#ifdef ADI_ZYNQ_PLATFORM /** &lt; Insert Customer Platform HAL State Container here&gt;*/
+/*
+ * Platform Layer SPI settings - this structure is specific to ADI's platform layer code.
+ * User should replace with their own structure or settings for their hardware
+ */
+zynqSpiSettings_t spiDev1 = {
+	.chipSelectIndex = 1,
+	.writeBitPolarity = 0,
+	.longInstructionWord = 1,
+	.CPHA = 0,
+	.CPOL = 0,
+	.mode = 0,
+	.spiClkFreq_Hz = 25000000
+};
+/*
+ * Platform Layer settings - this structure is specific to ADI's platform layer code.
+ * User should replace with their own structure or settings for their hardware
+ * The structure is held in taliseDevice_t below as a void pointer, allowing
+ * the customer to pass any information for their specific hardware down to the
+ * hardware layer code.
+ */
+zynqAdiDev_t talDevHalInfo = {
+	.devIndex = 1,
+	.spiSettings = &amp;spiDev1,
+	.spiErrCode = 0,
+	.timerErrCode = 0,
+	.gpioErrCode = 0,
+	.logLevel = ADIHAL_LOG_ALL
+};
+#endif
+/**
+ *  TalDevice a structure used by the Talise API to hold the platform hardware
+ *  structure information, as well as an internal Talise API state container
+ *  (devStateInfo) of runtime information used by the API.
+ **/
+taliseDevice_t talDevice = {
+#ifdef ADI_ZYNQ_PLATFORM
+	/* Void pointer of users platform HAL settings to pass to HAL layer calls
+	 * Talise API does not use the devHalInfo member */
+	.devHalInfo = &amp;talDevHalInfo,
+#else
+	.devHalInfo = NULL,     /* &lt; Insert Customer Platform HAL State Container here&gt;*/
+#endif
+	/* devStateInfo is maintained internal to the Talise API, just create the memory */
+	.devStateInfo = {0}
+};
+taliseInit_t talInit = {
+	/* SPI settings */
+	.spiSettings =
+	{
+		.MSBFirst            = 1,  /* 1 = MSBFirst, 0 = LSBFirst */
+		.enSpiStreaming      = 0,  /* Not implemented in ADIs platform layer. SW feature to improve SPI throughput */
+		.autoIncAddrUp       = 1,  /* Not implemented in ADIs platform layer. For SPI Streaming, set address increment direction. 1= next addr = addr+1, 0:addr=addr-1 */
+		.fourWireMode        = 1,  /* 1: Use 4-wire SPI, 0: 3-wire SPI (SDIO pin is bidirectional). NOTE: ADI's FPGA platform always uses 4-wire mode */
+		.cmosPadDrvStrength  = TAL_CMOSPAD_DRV_2X /* Drive strength of CMOS pads when used as outputs (SDIO, SDO, GP_INTERRUPT, GPIO 1, GPIO 0) */
+	},
+	/* Rx settings */
+	.rx =
+	{
+		.rxProfile =
+		{
+			.rxFir =
+			{
+				.gain_dB = -6,                /* filter gain */
+				.numFirCoefs = 48,            /* number of coefficients in the FIR filter */
+				.coefs = &amp;rxFirCoefs[0]
+			},
+			.rxFirDecimation = 2,            /* Rx FIR decimation (1,2,4) */
+			.rxDec5Decimation = 4,            /* Decimation of Dec5 or Dec4 filter (5,4) */
+			.rhb1Decimation = 1,            /* RX Half band 1 decimation (1 or 2) */
+			.rxOutputRate_kHz = 245760,            /* Rx IQ data rate in kHz */
+			.rfBandwidth_Hz = 100000000,    /* The Rx RF passband bandwidth for the profile */
+			.rxBbf3dBCorner_kHz = 100000,    /* Rx BBF 3dB corner in kHz */
+			.rxAdcProfile = {185, 141, 172, 90, 1280, 942, 1332, 90, 1368, 46, 1016, 19, 48, 48, 37, 208, 0, 0, 0, 0, 52, 0, 7, 6, 42, 0, 7, 6, 42, 0, 25, 27, 0, 0, 25, 27, 0, 0, 165, 44, 31, 905},            /* pointer to custom ADC profile */
+			.rxDdcMode = TAL_RXDDC_BYPASS,   /* Rx DDC mode */
+			.rxNcoShifterCfg =
+			{
+				.bandAInputBandWidth_kHz = 0,
+				.bandAInputCenterFreq_kHz = 0,
+				.bandANco1Freq_kHz = 0,
+				.bandANco2Freq_kHz = 0,
+				.bandBInputBandWidth_kHz = 0,
+				.bandBInputCenterFreq_kHz = 0,
+				.bandBNco1Freq_kHz = 0,
+				.bandBNco2Freq_kHz = 0
+			}
+		},
+		.framerSel = TAL_FRAMER_A,            /* Rx JESD204b framer configuration */
+		.rxGainCtrl =
+		{
+			.gainMode = TAL_AGCFAST,            /* taliserxGainMode_t gainMode */
+			.rx1GainIndex = 255,            /* uint8_t rx1GainIndex */
+			.rx2GainIndex = 255,            /* uint8_t rx2GainIndex */
+			.rx1MaxGainIndex = 255,            /* uint8_t rx1MaxGainIndex */
+			.rx1MinGainIndex = 195,            /* uint8_t rx1MinGainIndex */
+			.rx2MaxGainIndex = 255,            /* uint8_t rx2MaxGainIndex */
+			.rx2MinGainIndex = 195            /* uint8_t rx2MinGainIndex */
+		},
+		.rxChannels = TAL_RX1RX2,                /* The desired Rx Channels to enable during initialization */
+	},
+	/* Tx settings */
+	.tx =
+	{
+		.txProfile =
+		{
+			.dacDiv = 1,                        /* The divider used to generate the DAC clock */
+			.txFir =
+			{
+				.gain_dB = 0,                        /* filter gain */
+				.numFirCoefs = 20,                    /* number of coefficients in the FIR filter */
+				.coefs = &amp;txFirCoefs[0]
+			},
+			.txFirInterpolation = 1,                    /* The Tx digital FIR filter interpolation (1,2,4) */
+			.thb1Interpolation = 2,                    /* Tx Halfband1 filter interpolation (1,2) */
+			.thb2Interpolation = 2,                    /* Tx Halfband2 filter interpolation (1,2)*/
+			.thb3Interpolation = 2,                    /* Tx Halfband3 filter interpolation (1,2)*/
+			.txInt5Interpolation = 1,                    /* Tx Int5 filter interpolation (1,5) */
+			.txInputRate_kHz = 245760,                    /* Primary Signal BW */
+			.primarySigBandwidth_Hz = 75000000,    /* The Rx RF passband bandwidth for the profile */
+			.rfBandwidth_Hz = 200000000,            /* The Tx RF passband bandwidth for the profile */
+			.txDac3dBCorner_kHz = 200000,                /* The DAC filter 3dB corner in kHz */
+			.txBbf3dBCorner_kHz = 100000,                /* The BBF 3dB corner in kHz */
+			.loopBackAdcProfile = {243, 143, 181, 90, 1280, 485, 1275, 37, 1317, 23, 797, 35, 48, 48, 30, 174, 0, 0, 0, 0, 44, 0, 7, 6, 42, 0, 7, 6, 42, 0, 25, 27, 0, 0, 25, 27, 0, 0, 165, 44, 31, 905}
+		},
+		.deframerSel = TAL_DEFRAMER_A,                    /* Talise JESD204b deframer config for the Tx data path */
+		.txChannels = TAL_TX1TX2,                            /* The desired Tx channels to enable during initialization */
+		.txAttenStepSize = TAL_TXATTEN_0P05_DB,            /* Tx Attenuation step size */
+		.tx1Atten_mdB = 0,                            /* Initial Tx1 Attenuation */
+		.tx2Atten_mdB = 10000,                            /* Initial Tx2 Attenuation */
+		.disTxDataIfPllUnlock = TAL_TXDIS_TX_RAMP_DOWN_TO_ZERO    /* Options to disable the transmit data when the RFPLL unlocks. */
+	},
+	/* ObsRx settings */
+	.obsRx =
+	{
+		.orxProfile =
+		{
+			.rxFir =
+			{
+				.gain_dB = -6,                /* filter gain */
+				.numFirCoefs = 48,            /* number of coefficients in the FIR filter */
+				.coefs = &amp;obsrxFirCoefs[0]
+			},
+			.rxFirDecimation = 2,            /* Rx FIR decimation (1,2,4) */
+			.rxDec5Decimation = 4,            /* Decimation of Dec5 or Dec4 filter (5,4) */
+			.rhb1Decimation = 1,            /* RX Half band 1 decimation (1 or 2) */
+			.orxOutputRate_kHz = 245760,            /* Rx IQ data rate in kHz */
+			.rfBandwidth_Hz = 200000000,    /* The Rx RF passband bandwidth for the profile */
+			.rxBbf3dBCorner_kHz = 225000,    /* Rx BBF 3dB corner in kHz */
+			.orxLowPassAdcProfile = {185, 141, 172, 90, 1280, 942, 1332, 90, 1368, 46, 1016, 19, 48, 48, 37, 208, 0, 0, 0, 0, 52, 0, 7, 6, 42, 0, 7, 6, 42, 0, 25, 27, 0, 0, 25, 27, 0, 0, 165, 44, 31, 905},
+			.orxBandPassAdcProfile = {185, 141, 172, 90, 1280, 942, 1332, 90, 1368, 46, 1016, 19, 48, 48, 37, 208, 0, 0, 0, 0, 52, 0, 7, 6, 42, 0, 7, 6, 42, 0, 25, 27, 0, 0, 25, 27, 0, 0, 165, 44, 31, 905},
+			.orxDdcMode = TAL_ORXDDC_DISABLED,   /* ORx DDC mode */
+			.orxMergeFilter  = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+		},
+		.orxGainCtrl =
+		{
+			.gainMode = TAL_MGC,
+			.orx1GainIndex = 255,
+			.orx2GainIndex = 255,
+			.orx1MaxGainIndex = 255,
+			.orx1MinGainIndex = 195,
+			.orx2MaxGainIndex = 255,
+			.orx2MinGainIndex = 195
+		},
+		.framerSel = TAL_FRAMER_B,                /* ObsRx JESD204b framer configuration */
+		.obsRxChannelsEnable = TAL_ORX1ORX2,        /* The desired ObsRx Channels to enable during initialization */
+		.obsRxLoSource = TAL_OBSLO_RF_PLL                /* The ORx mixers can use the TX_PLL */
+	},
+	/* Digital Clock Settings */
+	.clocks =
+	{
+		.deviceClock_kHz = 245760,            /* CLKPLL and device reference clock frequency in kHz */
+		.clkPllVcoFreq_kHz = 9830400,        /* CLKPLL VCO frequency in kHz */
+		.clkPllHsDiv = TAL_HSDIV_2P5,            /* CLKPLL high speed clock divider */
+		.rfPllUseExternalLo = 0,                /* 1= Use external LO for RF PLL, 0 = use internal LO generation for RF PLL */
+		.rfPllPhaseSyncMode = TAL_RFPLLMCS_NOSYNC                /* RFPLL MCS (Phase sync) mode */
+	},
+	/* JESD204B settings */
+	.jesd204Settings =
+	{
+		/* Framer A settings */
+		.framerA =
+		{
+			.bankId = 1,                    /* JESD204B Configuration Bank ID -extension to Device ID (Valid 0..15) */
+			.deviceId = 0,                    /* JESD204B Configuration Device ID - link identification number. (Valid 0..255) */
+			.lane0Id = 0,                    /* JESD204B Configuration starting Lane ID.  If more than one lane used, each lane will increment from the Lane0 ID. (Valid 0..31) */
+			.M = 4,                            /* number of ADCs (0, 2, or 4) - 2 ADCs per receive chain */
+			.K = 32,                        /* number of frames in a multiframe (default=32), F*K must be a multiple of 4. (F=2*M/numberOfLanes) */
+			.F = 4,                            /* F (number of bytes per frame) */
+			.Np = 16,                            /* Np (converter sample resolution) */
+			.scramble = 1,                    /* scrambling off if framerScramble= 0, if framerScramble&gt;0 scramble is enabled. */
+			.externalSysref = 1,            /* 0=use internal SYSREF, 1= use external SYSREF */
+			.serializerLanesEnabled = 0x03,    /* serializerLanesEnabled - bit per lane, [0] = Lane0 enabled, [1] = Lane1 enabled */
+			.serializerLaneCrossbar = 0xE4,    /* serializerLaneCrossbar */
+			.lmfcOffset = 31,                /* lmfcOffset - LMFC offset value for deterministic latency setting */
+			.newSysrefOnRelink = 0,            /* newSysrefOnRelink */
+			.syncbInSelect = 0,                /* syncbInSelect; */
+			.overSample = 0,                    /* 1=overSample, 0=bitRepeat */
+			.syncbInLvdsMode = 1,
+			.syncbInLvdsPnInvert = 0,
+			.enableManualLaneXbar = 0 /* 0=auto, 1=manual */
+		},
+		/* Framer B settings */
+		.framerB =
+		{
+			.bankId = 0,                    /* JESD204B Configuration Bank ID -extension to Device ID (Valid 0..15) */
+			.deviceId = 0,                    /* JESD204B Configuration Device ID - link identification number. (Valid 0..255) */
+			.lane0Id = 0,                    /* JESD204B Configuration starting Lane ID.  If more than one lane used, each lane will increment from the Lane0 ID. (Valid 0..31) */
+			.M = 2,                            /* number of ADCs (0, 2, or 4) - 2 ADCs per receive chain */
+			.K = 32,                        /* number of frames in a multiframe (default=32), F*K must be a multiple of 4. (F=2*M/numberOfLanes) */
+			.F = 2,                            /* F (number of bytes per frame) */
+			.Np = 16,                            /* Np (converter sample resolution) */
+			.scramble = 1,                    /* scrambling off if framerScramble= 0, if framerScramble&gt;0 scramble is enabled. */
+			.externalSysref = 1,            /* 0=use internal SYSREF, 1= use external SYSREF */
+			.serializerLanesEnabled = 0x0C,    /* serializerLanesEnabled - bit per lane, [0] = Lane0 enabled, [1] = Lane1 enabled */
+			.serializerLaneCrossbar = 0xE4,    /* serializerLaneCrossbar */
+			.lmfcOffset = 31,                /* lmfcOffset - LMFC offset value for deterministic latency setting */
+			.newSysrefOnRelink = 0,            /* newSysrefOnRelink */
+			.syncbInSelect = 1,                /* syncbInSelect; */
+			.overSample = 0,                    /* 1=overSample, 0=bitRepeat */
+			.syncbInLvdsMode = 1,
+			.syncbInLvdsPnInvert = 0,
+			.enableManualLaneXbar = 0 /* 0=auto, 1=manual */
+		},
+		/* Deframer A settings */
+		.deframerA =
+		{
+			.bankId = 0,                    /* bankId extension to Device ID (Valid 0..15) */
+			.deviceId = 0,                    /* deviceId  link identification number. (Valid 0..255) */
+			.lane0Id = 0,                    /* lane0Id Lane0 ID. (Valid 0..31) */
+			.M = 4,                            /* M  number of DACss (0, 2, or 4) - 2 DACs per transmit chain */
+			.K = 32,                        /* K  #frames in a multiframe (default=32), F*K=multiple of 4. (F=2*M/numberOfLanes) */
+			.scramble = 1,                    /* scramble  scrambling off if scramble= 0 */
+			.externalSysref = 1,            /* externalSysref  0= use internal SYSREF, 1= external SYSREF */
+			.deserializerLanesEnabled = 0x0F,    /* deserializerLanesEnabled  bit per lane, [0] = Lane0 enabled */
+			.deserializerLaneCrossbar = 0xE4,    /* deserializerLaneCrossbar */
+			.lmfcOffset = 17,                /* lmfcOffset	 LMFC offset value to adjust deterministic latency */
+			.newSysrefOnRelink = 0,            /* newSysrefOnRelink */
+			.syncbOutSelect = 0,                /* SYNCBOUT0/1 select */
+			.Np = 16,                /* Np (converter sample resolution) */
+			.syncbOutLvdsMode = 1,
+			.syncbOutLvdsPnInvert = 0,
+			.syncbOutCmosSlewRate = 0,
+			.syncbOutCmosDriveLevel = 0,
+			.enableManualLaneXbar = 0 /* 0=auto, 1=manual */
+		},
+		/* Deframer B settings */
+		.deframerB =
+		{
+			.bankId = 0,                    /* bankId extension to Device ID (Valid 0..15) */
+			.deviceId = 0,                    /* deviceId  link identification number. (Valid 0..255) */
+			.lane0Id = 0,                    /* lane0Id Lane0 ID. (Valid 0..31) */
+			.M = 0,                            /* M  number of DACss (0, 2, or 4) - 2 DACs per transmit chain */
+			.K = 32,                        /* K  #frames in a multiframe (default=32), F*K=multiple of 4. (F=2*M/numberOfLanes) */
+			.scramble = 1,                    /* scramble  scrambling off if scramble= 0 */
+			.externalSysref = 1,            /* externalSysref  0= use internal SYSREF, 1= external SYSREF */
+			.deserializerLanesEnabled = 0x00,    /* deserializerLanesEnabled  bit per lane, [0] = Lane0 enabled */
+			.deserializerLaneCrossbar = 0xE4,    /* deserializerLaneCrossbar */
+			.lmfcOffset = 0,                /* lmfcOffset	 LMFC offset value to adjust deterministic latency */
+			.newSysrefOnRelink = 0,            /* newSysrefOnRelink */
+			.syncbOutSelect = 1,                /* SYNCBOUT0/1 select */
+			.Np = 16,                /* Np (converter sample resolution) */
+			.syncbOutLvdsMode = 1,
+			.syncbOutLvdsPnInvert = 0,
+			.syncbOutCmosSlewRate = 0,
+			.syncbOutCmosDriveLevel = 0,
+			.enableManualLaneXbar = 0 /* 0=auto, 1=manual */
+		},
+		.serAmplitude = 15,                    /* Serializer amplitude setting. Default = 15. Range is 0..15 */
+		.serPreEmphasis = 1,                /* Serializer pre-emphasis setting. Default = 1 Range is 0..4 */
+		.serInvertLanePolarity = 0,            /* Serializer Lane PN inversion select. Default = 0. Where, bit[0] = 1 will invert lane [0], bit[1] = 1 will invert lane 1, etc. */
+		.desInvertLanePolarity = 0,            /* Deserializer Lane PN inversion select.  bit[0] = 1 Invert PN of Lane 0, bit[1] = Invert PN of Lane 1, etc */
+		.desEqSetting = 1,                    /* Deserializer Equalizer setting. Applied to all deserializer lanes. Range is 0..4 */
+		.sysrefLvdsMode = 1,                /* Use LVDS inputs on Talise for SYSREF */
+		.sysrefLvdsPnInvert = 0              /*0= Do not PN invert SYSREF */
+	}
+};
+//Only needs to be called if user wants to setup AGC parameters
+static taliseAgcCfg_t rxAgcCtrl = {
+	4,
+	255,
+	195,
+	255,
+	195,
+	30720,  /* AGC gain update time in us (125us-250us - based on IQ data rate - set for 125us @ 245.76 Mhz) */
+	10,
+	10,
+	16,
+	0,
+	1,
+	0,
+	0,
+	0,
+	1,
+	31,
+	246,
+	4,
+	1,          /*!&lt;1- bit field to enable the multiple time constants in AGC loop for fast attack and fast recovery to max gain. */
+	/* agcPower */
+	{
+		1,      /*!&lt;1-bit field, enables the Rx power measurement block. */
+		1,      /*!&lt;1-bit field, allows using Rx PFIR for power measurement. */
+		0,      /*!&lt;1-bit field, allows to use the output of the second digital offset block in the Rx datapath for power measurement. */
+		9,      /*!&lt;AGC power measurement detect lower 0 threshold. Default = -12dBFS == 5, 7-bit register value where max = 0x7F, min = 0x00 */
+		2,      /*!&lt;AGC power measurement detect lower 1 threshold. Default = (offset) 4dB == 0, 4-bit register value where  max = 0xF, min = 0x00 */
+		4,      /*!&lt;AGC power measurement detect lower 0 recovery gain step. Default = 2dB - based on gain table step  size, 5-bit register value where max = 0x1F, min = 0x00 */
+		4,      /*!&lt;AGC power measurement detect lower 1 recovery gain step. Default = 4dB - based on gain table step size, 5-bit register value where max = 0x1F, min = 0x00 */
+		5,      /*!&lt; power measurement duration used by the decimated power block. Default = 0x05, 5-bit register value where max = 0x1F, min = 0x00 */
+		5,      /*!&lt;Allows power detection of data for a specific slice of the gain update counter. 16-bit register value (currently not used) */
+		1,      /*!&lt;Allows power detection of data for a specific slice of the gain update counter. 16-bit register value (currently not used) */
+		5,      /*!&lt;Allows power detection of data for a specific slice of the gain update counter. 16-bit register value (currently not used) */
+		1,      /*!&lt;Allows power detection of data for a specific slice of the gain update counter. 16-bit register value (currently not used) */
+		2,      /*!&lt;Default value should be 2*/
+		0,
+		0
+	},
+	/* agcPeak */
+	{
+		205,        /*!&lt;1st update interval for the multiple time constant in AGC loop mode, Default:205. */
+		2,          /*!&lt;sets the 2nd update interval for the multiple time constant in AGC loop mode. Calculated as a multiple of  agcUnderRangeLowInterval  , Default: 4 */
+		4,          /*!&lt;sets the 3rd update interval for the multiple time constant in AGC loop mode. Calculated as a multiple of agcUnderRangeMidInterval and agcUnderRangeLowInterval, Default: 4 */
+		39,         /*!&lt;AGC APD high threshold. Default=0x1F, 6-bit register value where max=0x3F, min =0x00 */
+		49,         /*!&lt;AGC APD peak detect high threshold. default = 0x1F, 6-bit register value where max = 0x3F, min = 0x00.  Set to 3dB below apdHighThresh */
+		23,         /*!&lt;AGC APD peak detect low threshold. default = 3dB below high threshold, 6-bit register value where max =0x3F, min = 0x00 */
+		19,         /*!&lt;AGC APD peak detect low threshold. default = 3dB below high threshold, 6-bit register value where max = 0x3F, min = 0x00 . Set to 3dB below apdLowThresh  */
+		6,          /*!&lt;AGC APD peak detect upper threshold count. Default = 0x06 8-bit register value where max = 0xFF, min = 0x20  */
+		3,          /*!&lt;AGC APD peak detect lower threshold count. Default = 0x03, 8-bit register value where max = 0xFF, min = 0x00  */
+		4,          /*!&lt;AGC APD peak detect attack gain step. Default = 2dB step - based on gain table step size, 5-bit register  value, where max = 0x1F, min = 0x00  */
+		2,          /*!&lt;AGC APD gain index step size. Recommended to be same as hb2GainStepRecovery. Default = 0x00, 5-bit register value where max = 0x1F, min = 0x00  */
+		1,          /*!&lt;1-bit field, enables or disables the HB2 overload detector.  */
+		1,          /*!&lt;3-bit field. Sets the window of clock cycles (at the HB2 output rate) to meet the overload count. */
+		1,          /*!&lt;4-bit field. Sets the number of actual overloads required to trigger the overload signal.  */
+		181,        /*!&lt;AGC decimator output high threshold. Default = 0xB5, 8-bit register value where max = 0xFF, min = 0x00 */
+		45,         /*!&lt;AGC decimator output low threshold. Default = 0x80, 8-bit register value where max = 0xFF, min = 0x00 */
+		90,         /*!&lt;AGC decimator output low threshold. Default = 0x80, 8-bit register value where max = 0xFF, min = 0x00 */
+		128,        /*!&lt;AGC decimator output low threshold. Default = 0x80, 8-bit register value where max = 0xFF, min = 0x00 */
+		6,          /*!&lt;AGC HB2 output upper threshold count. Default = 0x06, 8-bit register value where max = 0xFF, min =  0x20 */
+		3,          /*!&lt;AGC HB2 output lower threshold count. Default = 0x03, 8-bit register value where max = 0xFF, min = 0x00 */
+		2,          /*!&lt;AGC decimator gain index step size. Default = 0x00, 5-bit register value where max = 0x1F, min = 0x00 */
+		4,          /*!&lt;AGC HB2 gain index step size, when the HB2 Low Overrange interval 0 triggers a programmable number  of times. Default = 0x08, 5-bit register value where max = 0x1F, min = 0x00 */
+		8,          /*!&lt;AGC HB2 gain index step size, when the HB2 Low Overrange interval 1 triggers a programmable number of times. Default = 0x04, 5-bit register value where max = 0x1F, min = 0x00 */
+		4,          /*!&lt;AGC decimator output attack gain step. Default = 2dB step - based on gain table step size, 5-bit register value, where max = 0x1F, min = 0x00 */
+		1,
+		0,
+		0
+	}
+};</code></pre>
+<h3>Step 6: Modifying talise_config_ad9528.h</h3>
 <p><strong>My</strong> version of this file is as below:</p>
-<pre><code>/* AD9528 data structure initialization file */#include &lt;stdint.h&gt;#include &quot;common.h&quot;#include &quot;ad9528.h&quot;static ad9528pll1Settings_t clockPll1Settings = {	30720000,	1,	3,	0,	1,	0,	122880000,	2,	4};static ad9528pll2Settings_t clockPll2Settings = {	3,	30};static ad9528outputSettings_t clockOutputSettings = {	53237,	{0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0},	{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},	{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},	{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},	{5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5},	{245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000}};static ad9528sysrefSettings_t clockSysrefSettings = {	0,	2,	0,	0,	0,	0,	512};static ad9528spiSettings_t clockSpiSettings = {	2, //chip select Index	0, //Write bit polarity	1, //16bit instruction word	1, //MSB first	0, //Clock phase	0, //Clock polarity	0, //uint8_t enSpiStreaming;	1, //uint8_t autoIncAddrUp;	1  //uint8_t fourWireMode;};</code></pre>
-<p><strong>Step 7: Building The project</strong></p>
+<pre><code>/* AD9528 data structure initialization file */
+#include &lt;stdint.h&gt;
+#include "common.h"
+#include "ad9528.h"
+static ad9528pll1Settings_t clockPll1Settings = {
+	30720000,
+	1,
+	3,
+	0,
+	1,
+	0,
+	122880000,
+	2,
+	4
+};
+static ad9528pll2Settings_t clockPll2Settings = {
+	3,
+	30
+};
+static ad9528outputSettings_t clockOutputSettings = {
+	53237,
+	{0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0},
+	{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+	{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+	{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+	{5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5},
+	{245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000, 245760000}
+};
+static ad9528sysrefSettings_t clockSysrefSettings = {
+	0,
+	2,
+	0,
+	0,
+	0,
+	0,
+	512
+};
+static ad9528spiSettings_t clockSpiSettings = {
+	2, //chip select Index
+	0, //Write bit polarity
+	1, //16bit instruction word
+	1, //MSB first
+	0, //Clock phase
+	0, //Clock polarity
+	0, //uint8_t enSpiStreaming;
+	1, //uint8_t autoIncAddrUp;
+	1  //uint8_t fourWireMode;
+};</code></pre>
+<h3>Step 7: Building The project</h3>
 <p>At this point our software is ready. Press CTRL+B to build the project. If you see any error that will be related to TX_DMA. You can safely comment out or delete these code lines as we have deleted the IP.</p>
-<h2>9. Settiing Up the Hardware</h2>
-<p><strong>Step 1:  ADRV9009+ZCU102</strong></p>
+<h2>9. Setting Up the Hardware</h2>
+<h3>Step 1: ADRV9009+ZCU102</h3>
 <ul><li>Take the <strong>ADRV9009-W/PCBZ</strong> evaluation board and securely connect it to the <strong>HPC1 FMC (High-Pin Count) connector</strong> on the <strong>ZCU102</strong> FPGA development board.</li><li>Ensure the FMC connector is properly aligned and firmly seated to avoid signal integrity issues during operation.</li></ul>
 <p>Mount ADRV9009 to HPC1 of ZCU102 as shown in Figure 31</p>
-<figure><img src="img/fig-31.jpeg" alt="Figure 31: ADRV9009+ZCU102"><figcaption>Figure 31: ADRV9009+ZCU102</figcaption></figure>
-<p><strong>Step 2: Connecting UART/JTAG Cables</strong></p>
+<figure class="shot"><img alt="Figure 31: ADRV9009+ZCU102" src="img/fig-31.jpeg"/><figcaption><b>Figure 31.</b> ADRV9009+ZCU102</figcaption></figure>
+<h3>Step 2: Connecting UART/JTAG Cables</h3>
 <p><strong>Connect</strong> two cables (Type B) for JATG(programming the device) and UART(for monitoring log). Connect one side to the board and the other side to the host computer.</p>
-<figure><img src="img/fig-32.jpeg" alt="Figure 32: JTAG/UART Connection"><figcaption>Figure 32: JTAG/UART Connection</figcaption></figure>
-<p><strong>Step 3:  Setting up PuTTY</strong></p>
+<figure class="shot"><img alt="Figure 32: JTAG/UART Connection" src="img/fig-32.jpeg"/><figcaption><b>Figure 32.</b> JTAG/UART Connection</figcaption></figure>
+<h3>Step 3: Setting up PuTTY</h3>
 <p>To monitor debug output, such as <code>printf</code> statements from your software application running on the ZCU102 board, you will need to set up a <strong>serial terminal interface</strong>. This allows you to view runtime messages over UART, which is essential for debugging and verification.</p>
-<p><strong>3.1</strong><strong>Use a Serial Terminal Program</strong></p>
+<h4>3.1 Use a Serial Terminal Program</h4>
 <p>In this tutorial, we are using <strong>PuTTY</strong>, a lightweight and popular terminal emulator, but you may use alternatives such as Tera Term, RealTerm, or <code>minicom</code> (on Linux).</p>
-<p><strong>3.2 Identify the Serial Port</strong></p>
+<h4>3.2 Identify the Serial Port</h4>
 <p><strong>On Windows:</strong></p>
 <ul><li>Open <strong>Device Manager</strong> and expand the <strong>Ports (COM &amp; LPT)</strong> section.</li><li>Identify the <strong>COMx</strong> port associated with the "USB Serial Port".</li><li>Example: <code>COM5</code></li></ul>
 <p><strong>On Linux:</strong></p>
 <ul><li>Use the <code>dmesg | grep tty</code> command after plugging in the boar</li><li>Identify the relevant <strong><code>/dev/ttyUSBx</code></strong> device.</li><li>Example: <code>/dev/ttyUSB1</code>.</li></ul>
-<p><strong>3.3 Configure PuTTY</strong></p>
+<h4>3.3 Configure PuTTY</h4>
 <p>Launch PuTTY and set the following parameters in serial lane input the serial line obtained in last step:</p>
-<figure><img src="img/fig-33.png" alt="Figure 32 :PuTTY Session Tab"><figcaption>Figure 32 :PuTTY Session Tab</figcaption></figure>
-<p><strong>Step 4: Connecting Signal Source and Spectrum Analyzer</strong></p>
+<figure class="shot"><img alt="Figure 32 :PuTTY Session Tab" src="img/fig-33.png"/><figcaption><b>Figure 32.</b> PuTTY Session Tab</figcaption></figure>
+<h3>Step 4: Connecting Signal Source and Spectrum Analyzer</h3>
 <p>Using a high-quality <strong>SMA (SubMiniature version A) coaxial cable</strong>, connect the <strong>TX1 output channel</strong> (Transmit Channel 1) on the ADRV9009 board to the input port of a <strong>spectrum analyzer</strong> and <strong>RX1 channel</strong> to a signal source.</p>
 <p><strong><em>In my case I am using synthUSB as signal source and FieldFox Microwave Analyzer as spectrum analyzer.</em></strong></p>
-<figure><img src="img/fig-34.jpeg" alt="Figure 33: Signal Source SynthUSB settings"><figcaption>Figure 33: Signal Source SynthUSB settings</figcaption></figure>
-<figure><img src="img/fig-35.jpeg" alt="Figure 34: SynthUSB connected to RX1 Channel"><figcaption>Figure 34: SynthUSB connected to RX1 Channel</figcaption></figure>
-<figure><img src="img/fig-36.jpeg" alt="Figure 35: TX1 Connected to Spectrum Analyzer"><figcaption>Figure 35: TX1 Connected to Spectrum Analyzer</figcaption></figure>
-<p><strong>Step 5: LO Value</strong></p>
-<p>In my case my LO value is set at 2GHz. This value is set in  app/adrv9009/src/app/app_talise.c the API used for this is:</p>
-<pre><code>talAction = TALISE_setRfPllFrequency(pd, TAL_RF_PLL, 2000000000);	if (talAction != TALACT_NO_ACTION) {		/*** &lt; User: decide what to do based on Talise recovery action returned &gt; ***/		printf(&quot;error: TALISE_setRfPllFrequency() failed\n&quot;);		goto error_11;	}</code></pre>
-<p>Now since the max bandwidth on receive side is 200MHz. So your source should be  <strong><em>input  freq = LO_value</em></strong><strong><em>(+-)</em></strong><strong><em>100MHz.</em></strong> In my case since my LO is at 2GHz you cane see in figure 33 I am producing a value a frequnecy of 2040Mhz from my signal Source.</p>
+<figure class="shot"><img alt="Figure 33: Signal Source SynthUSB settings" src="img/fig-34.jpeg"/><figcaption><b>Figure 33.</b> Signal Source SynthUSB settings</figcaption></figure>
+<figure class="shot"><img alt="Figure 34: SynthUSB connected to RX1 Channel" src="img/fig-35.jpeg"/><figcaption><b>Figure 34.</b> SynthUSB connected to RX1 Channel</figcaption></figure>
+<figure class="shot"><img alt="Figure 35: TX1 Connected to Spectrum Analyzer" src="img/fig-36.jpeg"/><figcaption><b>Figure 35.</b> TX1 Connected to Spectrum Analyzer</figcaption></figure>
+<h3>Step 5: LO Value</h3>
+<p>In my case my LO value is set at 2GHz. This value is set in app/adrv9009/src/app/app_talise.c the API used for this is:</p>
+<pre><code>talAction = TALISE_setRfPllFrequency(pd, TAL_RF_PLL, 2000000000);
+	if (talAction != TALACT_NO_ACTION) {
+		/*** &lt; User: decide what to do based on Talise recovery action returned &gt; ***/
+		printf("error: TALISE_setRfPllFrequency() failed\n");
+		goto error_11;
+	}</code></pre>
+<p>Now since the max bandwidth on receive side is 200MHz. So your source should be <strong><em>input freq = LO_value</em></strong><strong><em>(+-)</em></strong><strong><em>100MHz.</em></strong> In my case since my LO is at 2GHz you cane see in figure 33 I am producing a value a frequnecy of 2040Mhz from my signal Source.</p>
 <h2>10. Programming The device and Monitoring output</h2>
 <p>Now program the device by <strong>right-clicking the application → </strong><strong><em>Single Application Debug</em></strong>.Once the bitstream and application are loaded, the design comes up with the internal ADC-to-DAC digital loopback enabled.</p>
-<p><strong>Voilà — the loopback is up and running.</strong> 🎉</p>
-<p><strong>Step 1:  Putty Log</strong></p>
-<pre><code>rx_jesd status:        Link is enabled        Measured Link Clock: 245.760 MHz        Reported Link Clock: 245.760 MHz        Lane rate: 9830.400 MHz        Lane rate / 40: 245.760 MHz        LMFC rate: 7.680 MHz        Link status: DATA        SYSREF captured: Yes        SYSREF alignment error: Yestx_jesd status:        Link is enabled        Measured Link Clock: 122.881 MHz        Reported Link Clock: 122.880 MHz        Lane rate: 4915.200 MHz        Lane rate / 40: 122.880 MHz        LMFC rate: 7.680 MHz        SYNC~: deasserted        Link status: DATA        SYSREF captured: Yes        SYSREF alignment error: Norx_os_jesd status:        Link is enabled        Measured Link Clock: 122.881 MHz        Reported Link Clock: 122.880 MHz        Lane rate: 4915.200 MHz        Lane rate / 40: 122.880 MHz        LMFC rate: 7.680 MHz        Link status: CGS        SYSREF captured: Yes        SYSREF alignment error: Notx_dac: Successfully initialized (245761108 Hz)rx_adc: Successfully initialized (245759582 Hz)</code></pre>
-<p><strong>Step 2:  Output Spectrum</strong></p>
+<p><strong>Voilà — the loopback is up and running.</strong></p>
+<h3>Step 1: Putty Log</h3>
+<pre><code>rx_jesd status:
+        Link is enabled
+        Measured Link Clock: 245.760 MHz
+        Reported Link Clock: 245.760 MHz
+        Lane rate: 9830.400 MHz
+        Lane rate / 40: 245.760 MHz
+        LMFC rate: 7.680 MHz
+        Link status: DATA
+        SYSREF captured: Yes
+        SYSREF alignment error: Yes
+tx_jesd status:
+        Link is enabled
+        Measured Link Clock: 122.881 MHz
+        Reported Link Clock: 122.880 MHz
+        Lane rate: 4915.200 MHz
+        Lane rate / 40: 122.880 MHz
+        LMFC rate: 7.680 MHz
+        SYNC~: deasserted
+        Link status: DATA
+        SYSREF captured: Yes
+        SYSREF alignment error: No
+rx_os_jesd status:
+        Link is enabled
+        Measured Link Clock: 122.881 MHz
+        Reported Link Clock: 122.880 MHz
+        Lane rate: 4915.200 MHz
+        Lane rate / 40: 122.880 MHz
+        LMFC rate: 7.680 MHz
+        Link status: CGS
+        SYSREF captured: Yes
+        SYSREF alignment error: No
+tx_dac: Successfully initialized (245761108 Hz)
+rx_adc: Successfully initialized (245759582 Hz)</code></pre>
+<h3>Step 2: Output Spectrum</h3>
 <p>If everything has been implemented correctly up to this point, you will observe a <strong>clean, well-defined peak on the spectrum analyzer</strong> at <strong>exactly the same frequency as the injected signal source</strong>.</p>
-<p>This confirms that the internal <strong>ADC-to-DAC digital loopback is functioning correctly</strong> and that the receive and transmit data paths are properly aligned.<em>🚨 N</em><strong><em>ote: </em></strong><em>I</em>f you observe an H<strong>B3 spur,</strong> shift your I<strong>F frequency away from the LO.</strong> This ensures that the spur is sufficiently a<strong>ttenuated by the FIR filter.</strong></p>
-<p>Lower IF values can produce <strong>HB3 spurs</strong>—especially in the case of <strong>ADRV9009</strong>—which may slip through the filter roll-off and appear at the output. ⚠️📉</p>
-<figure class="video"><iframe src="https://www.youtube.com/embed/m8QqAW3ykII?rel=0" title="Figure 36: ADRV9009+ZCU102 Internal Loop Back Demo" loading="lazy" allowfullscreen></iframe><figcaption>Figure 36: ADRV9009+ZCU102 Internal Loop Back Demo</figcaption></figure>
+<p>This confirms that the internal <strong>ADC-to-DAC digital loopback is functioning correctly</strong> and that the receive and transmit data paths are properly aligned. Note: If you observe an HB3 spur, shift your IF frequency away from the LO. This ensures that the spur is sufficiently attenuated by the FIR filter.</p>
+<p>Lower IF values can produce <strong>HB3 spurs</strong>—especially in the case of <strong>ADRV9009</strong>—which may slip through the filter roll-off and appear at the output.</p>
+<figure class="video"><iframe allowfullscreen="" loading="lazy" src="https://www.youtube.com/embed/m8QqAW3ykII?rel=0" title="Figure 36: ADRV9009+ZCU102 Internal Loop Back Demo"></iframe><figcaption><b>Figure 36.</b> ADRV9009+ZCU102 Internal Loop Back Demo</figcaption></figure>
 <h2>Conclusion</h2>
-<ul><li>🧱 F<strong>oundation Established</strong>This project establishes a solid A<strong>DC-to-DAC internal digital loopback,</strong> forming the base for application-layer development in FPGA.</li><li>🔁 R<strong>eusable Data Path Template</strong>The RX → buffer → TX flow demonstrated here can be reused for a<strong>ny custom processing block </strong>inserted between receive and transmit paths.</li><li>🧠 F<strong>ocus on Your Algorithm</strong>Complex aspects such as J<strong>ESD204 formatting 📡, clocking ⏱️, CDC 🔄, and data alignment 🧩 are</strong> already handled—letting you focus on DSP logic.</li><li>🔧 E<strong>asy Application Integration</strong>Any processing function—f<strong>iltering 🎚️, detection 🔍, modulation 📊, compression 📦—can </strong>be mapped using the same data handling strategy.</li><li>📐 S<strong>calable Design Approach</strong>Replace the loopback logic with your application while preserving data width, ordering, and clocking.</li><li>💪 P<strong>roduction-Ready Starting Point</strong>The design is stable, extensible, and suitable for rapid prototyping as well as long-term development.</li><li>🚀 U<strong>nlimited Possibilities</strong>With the groundwork complete and the data flowing correctly, the FPGA fabric is yours to explore.</li></ul>
-<p><strong>The sky is the limit 🚀✨</strong></p>
+<ul><li><strong>Foundation Established.</strong> This project establishes a solid ADC-to-DAC internal digital loopback, forming the base for application-layer development in FPGA.</li><li><strong>Reusable Data Path Template.</strong> The RX → buffer → TX flow demonstrated here can be reused for any custom processing block inserted between receive and transmit paths.</li><li><strong>Focus on Your Algorithm.</strong> Complex aspects such as JESD204 formatting, clocking, CDC, and data alignment are already handled—letting you focus on DSP logic.</li><li><strong>Easy Application Integration.</strong> Any processing function—filtering, detection, modulation, compression —can be mapped using the same data handling strategy.</li><li><strong>Scalable Design Approach.</strong> Replace the loopback logic with your application while preserving data width, ordering, and clocking.</li><li><strong>Production-Ready Starting Point.</strong> The design is stable, extensible, and suitable for rapid prototyping as well as long-term development.</li><li><strong>Unlimited Possibilities.</strong> With the groundwork complete and the data flowing correctly, the FPGA fabric is yours to explore.</li></ul>
+<p><strong>The sky is the limit</strong></p>

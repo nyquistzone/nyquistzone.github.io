@@ -216,6 +216,8 @@ def node(el):
     if name == 'blockquote':
         return f'<blockquote>{clean_inline(el)}</blockquote>'
     if name == 'pre':
+        for br in el.find_all('br'):
+            br.replace_with('\n')
         return f'<pre><code>{html.escape(el.get_text())}</code></pre>'
     if name == 'table':
         for t in el.find_all(True):
@@ -358,7 +360,9 @@ meta = {
     'things': things, 'schematics': schematics, 'attachments': attachments, 'repos': repos,
 }
 (OUT / 'meta.json').write_text(json.dumps(meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-(OUT / 'body.html').write_text(body + '\n', encoding='utf-8')
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from normalize import normalize  # same headings, boxes, captions and spacing as every other tutorial
+(OUT / 'body.html').write_text(normalize(args.slug, body) + '\n', encoding='utf-8')
 
 print(f'{args.slug}: "{title}" ({date}, {difficulty or "?"}, {duration or "?"})')
 print(f'  {fig_no} figures, {len(schematics)} schematics, {len(attachments)} files, {len(repos)} repos, '

@@ -1,52 +1,52 @@
-<h2>Introduction</h2>
+<h2>1. Introduction</h2>
 <p>Welcome to this hands-on tutorial on setting up <strong>basic RF reception</strong> using the <strong>ADRV9009</strong> wideband transceiver mounted on the <strong>ZCU102</strong> evaluation board, all controlled through <strong>GNU Radio</strong>.</p>
 <p>The ADRV9009 is one of the most capable RF agile transceivers available today: dual RX / dual TX channels, instantaneous bandwidths up to 200 MHz, operating range ~75 MHz–6 GHz, excellent phase coherence, and support for advanced MIMO and beamforming concepts. When paired with the powerful Zynq UltraScale+ MPSoC on the ZCU102, you get a flexible, high-performance SDR platform ready for serious prototyping.</p>
-<p>While Analog Devices provides polished evaluation tools (IIO Oscilloscope, TES GUI, pre-built profiles) that are perfect for quick bring-up and datasheet validation ✅, many engineers and researchers prefer GNU Radio for its openness and flexibility.</p>
+<p>While Analog Devices provides polished evaluation tools (IIO Oscilloscope, TES GUI, pre-built profiles) that are perfect for quick bring-up and datasheet validation, many engineers and researchers prefer GNU Radio for its openness and flexibility.</p>
 <p>GNU Radio lets you:</p>
-<ul><li>Build fully custom signal processing chains visually 🧩</li><li>Integrate the ADRV9009 natively via the <strong>gr-iio</strong> blocks</li><li>Run flow graphs locally on the ZCU102 or remotely from a host PC</li><li>Easily extend to demodulation, multi-channel capture, real-time analysis, file recording, or your own out-of-tree modules</li></ul>
+<ul><li>Build fully custom signal processing chains visually</li><li>Integrate the ADRV9009 natively via the <strong>gr-iio</strong> blocks</li><li>Run flow graphs locally on the ZCU102 or remotely from a host PC</li><li>Easily extend to demodulation, multi-channel capture, real-time analysis, file recording, or your own out-of-tree modules</li></ul>
 <p>This tutorial focuses on the essentials: getting clean IQ samples from the ADRV9009 RX path into a GNU Radio flow graph so you can see and work with live RF signals.</p>
 <p>By the end, you’ll have a working receive chain showing spectrum and time-domain views — the foundation for almost any SDR experiment you want to build next.</p>
-<p>Let’s get started. 🚀</p>
-<p><strong>Step 1: Prepare and Boot the ADI Kuiper Linux Image on an SD Card</strong> 🛠️</p>
+<p>Let’s get started.</p>
+<h2>2. Prepare and Boot the ADI Kuiper Linux Image on an SD Card</h2>
 <p>To get the ZCU102 up and running with the ADRV9009, the first and most reliable step is to boot the official <strong>Analog Devices Kuiper Linux</strong> image. This distribution includes the necessary IIO drivers, device trees, and HDL bitstreams pre-configured for ADI hardware like the ADRV9009 on ZCU102.</p>
 <p>Kuiper Linux provides a solid foundation for GNU Radio integration via <strong>gr-iio</strong>, ensuring the ADRV9009 is properly detected as an IIO device.</p>
-<p><strong>Why Use the ADI Kuiper Image?</strong></p>
+<h3>Why Use the ADI Kuiper Image?</h3>
 <ul><li>It bundles Linux kernel drivers for the ADRV9009 (via libiio).</li><li>It includes the correct device tree overlays and boot files for ZCU102 + ADRV9009.</li><li>It's regularly updated and widely tested by the ADI community.</li><li>For basic reception, this avoids custom PetaLinux builds at the start.</li></ul>
-<p><strong>What You'll Need</strong></p>
-<ul><li>A microSD card (16 GB or larger recommended; Class 10 or better).</li><li>A computer with an SD card reader/writer.</li><li>Internet access to download the image. </li></ul>
-<p><strong>Step-by-Step Guide</strong></p>
-<p><strong>1.</strong><strong>Download the Latest ADI Kuiper Linux Image</strong>Head to the official Analog Devices resources:</p>
-<ul><li>Main release notes and download links: <a href="https://wiki.analog.com/resources/tools-software/linux-software/adi-kuiper_images/release_notes" rel="noopener">https://wiki.analog.com/resources/tools-software/linux-software/adi-kuiper_images/release_notes</a></li><li>Pre-built images are available via GitHub Actions workflows: <a href="https://github.com/analogdevicesinc/adi-kuiper-gen/actions/workflows/kuiper2_0-build.yml" rel="noopener">https://github.com/analogdevicesinc/adi-kuiper-gen/actions/workflows/kuiper2_0-build.ymlL</a>ook for the most recent successful run (check the green checkmarks), then download the <strong>full</strong> image (e.g., something like 202X-XX-XX-ADI-Kuiper-full.img.xz or similar).</li><li>For ZCU102 + ADRV9009 specifically, confirm support in the project list: <a href="https://wiki.analog.com/resources/tools-software/linux-software/kuiper-linux/project-list" rel="noopener">https://wiki.analog.com/resources/tools-software/linux-software/kuiper-linux/project-list </a>(search for zynqmp-zcu102-rev10-adrv9009 or similar entries).</li></ul>
+<h3>What You'll Need</h3>
+<ul><li>A microSD card (16 GB or larger recommended; Class 10 or better).</li><li>A computer with an SD card reader/writer.</li><li>Internet access to download the image.</li></ul>
+<h3>Step-by-Step Guide</h3>
+<p><strong>1. Download the Latest ADI Kuiper Linux Image.</strong> Head to the official Analog Devices resources:</p>
+<ul><li>Main release notes and download links: <a href="https://wiki.analog.com/resources/tools-software/linux-software/adi-kuiper_images/release_notes" rel="noopener">https://wiki.analog.com/resources/tools-software/linux-software/adi-kuiper_images/release_notes</a></li><li>Pre-built images are available via GitHub Actions workflows: <a href="https://github.com/analogdevicesinc/adi-kuiper-gen/actions/workflows/kuiper2_0-build.yml" rel="noopener">https://github.com/analogdevicesinc/adi-kuiper-gen/actions/workflows/kuiper2_0-build.yml</a>. Look for the most recent successful run (check the green checkmarks), then download the <strong>full</strong> image (e.g., something like 202X-XX-XX-ADI-Kuiper-full.img.xz or similar).</li><li>For ZCU102 + ADRV9009 specifically, confirm support in the project list: <a href="https://wiki.analog.com/resources/tools-software/linux-software/kuiper-linux/project-list" rel="noopener">https://wiki.analog.com/resources/tools-software/linux-software/kuiper-linux/project-list </a>(search for zynqmp-zcu102-rev10-adrv9009 or similar entries).</li></ul>
 <p>Download and <strong>decompress</strong> the.img.xz file (use 7-Zip on Windows, unxz on Linux, or similar) to get the raw.img file.</p>
-<p><strong>2.</strong><strong>Write the Image to the SD Card:</strong> Use a reliable tool to flash the image (this erases the entire card):</p>
-<ul><li><strong>Windows</strong>: Balena Etcher (recommended) or Win32 Disk Imager.Select the.img file → choose your SD card → Flash/Write. Ignore any "validation error" at the end with Etcher—it's often harmless if the write completed.</li><li><strong>Linux/macOS</strong>: Use dd (be <strong>very careful</strong> with the device name!):</li></ul>
+<p><strong>2. Write the Image to the SD Card:</strong> Use a reliable tool to flash the image (this erases the entire card):</p>
+<ul><li><strong>Windows</strong>: Balena Etcher (recommended) or Win32 Disk Imager. Select the.img file → choose your SD card → Flash/Write. Ignore any "validation error" at the end with Etcher—it's often harmless if the write completed.</li><li><strong>Linux/macOS</strong>: Use dd (be <strong>very careful</strong> with the device name!):</li></ul>
 <pre><code>sudo dd if=your-image.img of=/dev/sdX bs=4M status=progress conv=fsync</code></pre>
-<p><strong>3.</strong><strong>Customize the Boot Files:</strong> This setup require copying project-specific files from the ADI HDL reference design or project folders.</p>
+<p><strong>3. Customize the Boot Files:</strong> This setup require copying project-specific files from the ADI HDL reference design or project folders.</p>
 <ul><li>After flashing the base image, the SD card has a FAT32 <strong>BOOT</strong> partition.</li></ul>
 <p>For ADRV9009 on ZCU102, you may need to replace/update:</p>
-<ul><li>BOOT.BIN (FPGA bitstream + FSBL + PMUFW)</li><li>Image (kernel)</li><li>system.dtb (device tree blob) </li></ul>
-<p>BOOT.BIN and system.dtb  will be found in BOOT partition in folder zynqmp-zcu102-rev10-adrv9009 while <a href="http://Image.ui" rel="noopener">Image.ui</a> will be found in zynq-common folder copy these files and paste into root of BOOT partition.</p>
-<p><strong>Step 2</strong><strong>: Configure the ZCU102 for SD Boot🛠️</strong></p>
+<ul><li>BOOT.BIN (FPGA bitstream + FSBL + PMUFW)</li><li>Image (kernel)</li><li>system.dtb (device tree blob)</li></ul>
+<p>BOOT.BIN and system.dtb will be found in BOOT partition in folder zynqmp-zcu102-rev10-adrv9009 while <a href="http://Image.ui" rel="noopener">Image.ui</a> will be found in zynq-common folder copy these files and paste into root of BOOT partition.</p>
+<h2>3. Configure the ZCU102 for SD Boot</h2>
 <ul><li>Power off the ZCU102 with ADRV9009 mounted on HPC1 FMC card.</li><li>Set the boot mode switches (SW6): Typical for SD boot: <strong>1: OFF, 2: OFF, 3: OFF, 4: ON</strong> (check ZCU102 user guide or silkscreen for exact Rev 1.0/1.1 config).</li></ul>
-<figure><img src="img/fig-01.jpeg" alt="Figure 1 : SW6 Configuration"><figcaption>Figure 1 : SW6 Configuration</figcaption></figure>
+<figure class="shot"><img alt="Figure 1 : SW6 Configuration" src="img/fig-01.jpeg"/><figcaption><b>Figure 1.</b> SW6 Configuration</figcaption></figure>
 <ul><li>Insert the prepared SD card into the slot (J100).</li></ul>
-<figure><img src="img/fig-02.jpeg" alt="Figure 2 : SD Card Slot"><figcaption>Figure 2 : SD Card Slot</figcaption></figure>
-<ul><li>Connect UART (micro-USB to J83) for console output (115200 baud, 8N1). I am using PuTTy. If you want to know how to set PuTTy up refer to my below tutotrial Setting Up PuTTy Section: <a href="https://www.hackster.io/saqibsherawan/signal-transmission-and-reception-using-adrv9009-zcu102-b4d7aa#toc-step-9--setting-up-putty-11" rel="noopener">https://www.hackster.io/saqibsherawan/signal-transmission-and-reception-using-adrv9009-zcu102-b4d7aa#toc-step-9--setting-up-putty-11</a></li><li>Connect Power</li><li>Connect Ethernet Cable one side to your ZCU102 other to  your host computer</li></ul>
-<p><strong>Step 3 : Power on and Verify Boot🛠️</strong></p>
+<figure class="shot"><img alt="Figure 2 : SD Card Slot" src="img/fig-02.jpeg"/><figcaption><b>Figure 2.</b> SD Card Slot</figcaption></figure>
+<ul><li>Connect UART (micro-USB to J83) for console output (115200 baud, 8N1). I am using PuTTy. If you want to know how to set PuTTy up refer to my below tutotrial Setting Up PuTTy Section: <a href="https://www.hackster.io/saqibsherawan/signal-transmission-and-reception-using-adrv9009-zcu102-b4d7aa#toc-step-9--setting-up-putty-11" rel="noopener">https://www.hackster.io/saqibsherawan/signal-transmission-and-reception-using-adrv9009-zcu102-b4d7aa#toc-step-9--setting-up-putty-11</a></li><li>Connect Power</li><li>Connect Ethernet Cable one side to your ZCU102 other to your host computer</li></ul>
+<h2>4. Power on and Verify Boot</h2>
 <ul><li>Power up the board.</li><li>Watch the UART console (use PuTTY, minicom, or screen).</li><li>You should see U-Boot messages, then kernel boot, ending at a login prompt (default: root / analog).</li></ul>
-<figure><img src="img/fig-03.png" alt="Figure 3 : Uart Output"><figcaption>Figure 3 : Uart Output</figcaption></figure>
+<figure class="shot"><img alt="Figure 3 : Uart Output" src="img/fig-03.png"/><figcaption><b>Figure 3.</b> Uart Output</figcaption></figure>
 <ul><li>LEDs: DONE LED should light up; no red error LEDs as shown in Figure 4.</li></ul>
-<figure><img src="img/fig-04.jpeg" alt="Figure 4: LED Lights"><figcaption>Figure 4: LED Lights</figcaption></figure>
+<figure class="shot"><img alt="Figure 4: LED Lights" src="img/fig-04.jpeg"/><figcaption><b>Figure 4.</b> LED Lights</figcaption></figure>
 <ul><li>Once logged in, run:</li></ul>
 <pre><code>iio_attr -c adrv9009-phy</code></pre>
 <p>to confirm ADRV9009 is detected as shown in Figure 5</p>
-<figure><img src="img/fig-05.png" alt="Figure 5: ADRV9009 Detection"><figcaption>Figure 5: ADRV9009 Detection</figcaption></figure>
-<p><strong>Troubleshooting Tips</strong></p>
+<figure class="shot"><img alt="Figure 5: ADRV9009 Detection" src="img/fig-05.png"/><figcaption><b>Figure 5.</b> ADRV9009 Detection</figcaption></figure>
+<h3>Troubleshooting Tips</h3>
 <ul><li>No output? Double-check SW6 switches and UART connection.</li><li>Boot hangs? Try a different SD card or re-flash.</li><li>HDMI not working? Common on some images—use UART or SSH instead.</li><li>For latest issues, check EngineerZone forums (search "ZCU102 ADRV9009 Kuiper").</li></ul>
-<p><strong>Step 4 : Install GNU Radio and Required Libraries on Your Host PC 🖥️</strong></p>
-<p><strong>Prerequisites</strong></p>
-<ul><li>Ubuntu 22.04 LTS or 24.04 LTS (recommended; 20.04 is older but still works with tweaks).</li><li>Internet access.</li><li>sudo privileges. </li></ul>
-<p><strong>Download and build libiio</strong></p>
+<h2>5. Install GNU Radio and Required Libraries on Your Host PC</h2>
+<h3>Prerequisites</h3>
+<ul><li>Ubuntu 22.04 LTS or 24.04 LTS (recommended; 20.04 is older but still works with tweaks).</li><li>Internet access.</li><li>sudo privileges.</li></ul>
+<h3>Download and build libiio</h3>
 <p>Libiio requires the following packages:</p>
 <ul><li>libxml2</li><li>libxml2-dev</li><li>bison</li><li>flex</li><li>cmake</li><li>git</li><li>libaio-dev</li></ul>
 <p>Install with apt:</p>
@@ -58,90 +58,112 @@
 <p>If you want zeroconf add avahi support:</p>
 <pre><code>(sudo) apt install libavahi-common-dev libavahi-client-dev</code></pre>
 <p>Build and install libiio from source:</p>
-<pre><code>git clone https://github.com/analogdevicesinc/libiio.git -b v0.25cd libiiomkdir buildcd buildcmake .. -DPYTHON_BINDINGS=ONmake sudo make installcd ../..</code></pre>
-<p><strong><em>Next Install GNU Radio the latest version from the official site. Recommended approach is given below </em></strong></p>
-<p><strong>Recommended Approach (2026 Context)</strong></p>
+<pre><code>git clone https://github.com/analogdevicesinc/libiio.git -b v0.25
+cd libiio
+mkdir build
+cd build
+cmake .. -DPYTHON_BINDINGS=ON
+make 
+sudo make install
+cd ../..</code></pre>
+<p><strong><em>Next Install GNU Radio the latest version from the official site. Recommended approach is given below</em></strong></p>
+<h3>Recommended Approach (2026 Context)</h3>
 <ul><li>Use <strong>GNU Radio 3.10 or newer</strong> — gr-iio is fully integrated into mainline GNU Radio since 3.10, so no separate OOT module build is needed in most cases.</li><li>Install via the official <strong>GNU Radio PPA</strong> for Ubuntu (easiest and most up-to-date).</li><li>Build <strong>libiio</strong> from source (recommended by ADI for latest features and compatibility).</li><li>Skip libad9361-iio (it's for AD936x family; ADRV9009 gneric libiio drivers).</li></ul>
-<p><strong>Step 5</strong><strong>: Configure Static IP Addresses for Direct Ethernet Connection</strong> 🌐</p>
+<h2>6. Configure Static IP Addresses for Direct Ethernet Connection</h2>
 <p>To enable reliable remote access from your host PC to the ZCU102 (for streaming IQ samples via gr-iio / libiio over the network), we'll set up a <strong>point-to-point</strong> Ethernet link using a static IP subnet.</p>
 <p>Common convention for ADI boards</p>
 <ul><li>ZCU102 (target): <strong>192.168.2.1/24</strong></li><li>Host PC: <strong>192.168.2.10/24</strong> (or any unused address in 192.168.2.0/24 except.1 and.254)</li></ul>
-<p>This avoids DHCP issues and ensures low-latency, high-throughput communication — essential for sample rates > 50 MSPS.</p>
-<p><strong>Important Notes Before Starting</strong></p>
+<p>This avoids DHCP issues and ensures low-latency, high-throughput communication — essential for sample rates &gt; 50 MSPS.</p>
+<h3>Important Notes Before Starting</h3>
 <ul><li>Use a direct Ethernet cable between your host PC's Ethernet port and the ZCU102's Ethernet port (J100, RJ45 on the board).</li><li>No router/switch needed (unless you add a gateway later).</li><li>These changes are <strong>temporary</strong> (until reboot). For persistence, edit network config files on the ZCU102 (e.g., /etc/systemd/network/ or use enable_static_ip.sh if present in your Kuiper image).</li><li>On the host, we'll use <strong>nmcli</strong> (NetworkManager CLI), common on Ubuntu desktops.</li></ul>
-<p><strong>On the ZCU102 Side (via UART Console)</strong></p>
+<h3>On the ZCU102 Side (via UART Console)</h3>
 <p>Log in as root (password: analog) and run these commands one by one:</p>
-<p>Bash</p>
-<pre><code># Flush any existing IP on eth0ip addr flush dev eth0# Assign static IP 192.168.2.1 with /24 subnet maskip addr add 192.168.2.1/24 dev eth0# Bring the interface upip link set eth0 up# (Optional) Add a default gateway if you need internet access via another interface/router# Skip this if it&#x27;s a direct PC-to-board cableip route add default via 192.168.2.254</code></pre>
+<pre><code># Flush any existing IP on eth0
+ip addr flush dev eth0
+# Assign static IP 192.168.2.1 with /24 subnet mask
+ip addr add 192.168.2.1/24 dev eth0
+# Bring the interface up
+ip link set eth0 up
+# (Optional) Add a default gateway if you need internet access via another interface/router
+# Skip this if it's a direct PC-to-board cable
+ip route add default via 192.168.2.254</code></pre>
 <p>Verify the configuration:</p>
-<p>Bash</p>
-<pre><code>ip addr show eth0# or the classic:ifconfig eth0</code></pre>
+<pre><code>ip addr show eth0
+# or the classic:
+ifconfig eth0</code></pre>
 <p>Expected output snippet (as shown in Figure 6):</p>
-<figure><img src="img/fig-06.png" alt="Figure 6 :  ZCU102 IP Configuration"><figcaption>Figure 6 :  ZCU102 IP Configuration</figcaption></figure>
-<p><strong>On the Host PC Side (Ubuntu)</strong></p>
+<figure class="shot"><img alt="Figure 6 : ZCU102 IP Configuration" src="img/fig-06.png"/><figcaption><b>Figure 6.</b> ZCU102 IP Configuration</figcaption></figure>
+<h3>On the Host PC Side (Ubuntu)</h3>
 <p>Assuming your Ethernet interface is named enp7s0 (common on desktops; check with ip link or nmcli device to confirm — it might be enpXsY, eth0, etc.).</p>
 <p>Run:</p>
-<p>Bash</p>
-<pre><code># Replace enp7s0 with your actual Ethernet interface name if different!sudo nmcli connection modify enp7s0 \    ipv4.method manual \    ipv4.addresses 192.168.2.10/24 \    ipv4.gateway &quot;&quot; \    ipv4.dns &quot;&quot; \    connection.autoconnect yes# Bring the connection down and back up to apply changessudo nmcli connection down enp7s0sudo nmcli connection up enp7s0</code></pre>
+<pre><code># Replace enp7s0 with your actual Ethernet interface name if different!
+sudo nmcli connection modify enp7s0 \
+    ipv4.method manual \
+    ipv4.addresses 192.168.2.10/24 \
+    ipv4.gateway "" \
+    ipv4.dns "" \
+    connection.autoconnect yes
+# Bring the connection down and back up to apply changes
+sudo nmcli connection down enp7s0
+sudo nmcli connection up enp7s0</code></pre>
 <p>Verify:</p>
-<p>Bash</p>
-<pre><code>ip addr show enp7s0# orifconfig enp7s0</code></pre>
+<pre><code>ip addr show enp7s0
+# or
+ifconfig enp7s0</code></pre>
 <p>Expected output snippet (as shown in Figure 7):</p>
-<figure><img src="img/fig-07.png" alt="Figure 7: Host IP Configuration"><figcaption>Figure 7: Host IP Configuration</figcaption></figure>
-<p><strong>Test Connectivity</strong></p>
+<figure class="shot"><img alt="Figure 7: Host IP Configuration" src="img/fig-07.png"/><figcaption><b>Figure 7.</b> Host IP Configuration</figcaption></figure>
+<h3>Test Connectivity</h3>
 <p>From the <strong>host PC</strong> terminal:</p>
-<p>Bash</p>
 <pre><code>ping 192.168.2.1</code></pre>
 <ul><li>Success: You see replies like 64 bytes from 192.168.2.1: icmp_seq=1 ttl=64 time=0.5 ms</li></ul>
-<figure><img src="img/fig-08.png" alt="Figure 8: Host PInging Board"><figcaption>Figure 8: Host PInging Board</figcaption></figure>
+<figure class="shot"><img alt="Figure 8: Host PInging Board" src="img/fig-08.png"/><figcaption><b>Figure 8.</b> Host PInging Board</figcaption></figure>
 <ul><li>Failure? Check cable, interface names, firewall (sudo ufw allow from 192.168.2.0/24), or if eth0 is really up on the board.</li></ul>
 <p>From the <strong>ZCU102</strong> console (optional reverse test):</p>
-<p>Bash</p>
 <pre><code>ping 192.168.2.10</code></pre>
-<figure><img src="img/fig-09.png" alt="Figure 9: Board Pinging Host"><figcaption>Figure 9: Board Pinging Host</figcaption></figure>
-<p><strong>Verify ADRV9009 Detection via IIO</strong></p>
+<figure class="shot"><img alt="Figure 9: Board Pinging Host" src="img/fig-09.png"/><figcaption><b>Figure 9.</b> Board Pinging Host</figcaption></figure>
+<h3>Verify ADRV9009 Detection via IIO</h3>
 <p>From the <strong>host PC</strong> (now that network is up):</p>
-<p>Bash</p>
-<pre><code># Scan for IIO contexts (should show the board)iio_info -s# Or directly query the boardiio_info -u ip:192.168.2.1</code></pre>
+<pre><code># Scan for IIO contexts (should show the board)
+iio_info -s
+# Or directly query the board
+iio_info -u ip:192.168.2.1</code></pre>
 <p>Expected successful output includes lines like:</p>
-<figure><img src="img/fig-10.png" alt="Figure 10 : ADRV9009 Detection from Host"><figcaption>Figure 10 : ADRV9009 Detection from Host</figcaption></figure>
-<p>❗❗❗❗ <strong><em>Important Tip:</em></strong><strong><em> If at any point your connection is lost it is happening because Ubuntu switches back to its default auto IP. Rerun the below command again and Repeat the step</em></strong></p>
-<pre><code>sudo nmcli connection modify netplan-enp7s0 ipv4.method manual ipv4.addresses 192.168.2.10/24 ipv4.gateway &quot;&quot; ipv4.dns &quot;&quot; connection.autoconnect yes</code></pre>
+<figure class="shot"><img alt="Figure 10 : ADRV9009 Detection from Host" src="img/fig-10.png"/><figcaption><b>Figure 10.</b> ADRV9009 Detection from Host</figcaption></figure>
+<div class="box warn"><b>Important</b><p><strong><em>If at any point your connection is lost it is happening because Ubuntu switches back to its default auto IP. Rerun the below command again and Repeat the step</em></strong></p></div>
+<pre><code>sudo nmcli connection modify netplan-enp7s0 ipv4.method manual ipv4.addresses 192.168.2.10/24 ipv4.gateway "" ipv4.dns "" connection.autoconnect yes</code></pre>
 <p>Or at minimum, no "No devices found" error and soit isme device listing.</p>
 <p>You can also probe attributes:</p>
-<p>Bash</p>
 <pre><code>iio_attr -u ip:192.168.2.1 -c adrv9009-phy</code></pre>
 <p>If you see the ADRV9009-phy device and its attributes (gain modes, frequencies, etc.), congratulations — the network link is solid and the transceiver is visible remotely! This is the key prerequisite for GNU Radio flow graphs using the IIO Device Source block with URI ip:192.168.2.1.</p>
-<p><strong>Troubleshooting Quick Hits</strong></p>
-<ul><li>No ping? Double-check cable (use known-good Cat5e+), try swapping ends, ensure no other network conflicts.</li><li>Interface name wrong? Run nmcli device status or ip link on host.</li><li>iio_info fails?  Rerun:</li></ul>
-<pre><code>sudo nmcli connection modify netplan-enp7s0 ipv4.method manual ipv4.addresses 192.168.2.10/24 ipv4.gateway &quot;&quot; ipv4.dns &quot;&quot; connection.autoconnect yes</code></pre>
+<h3>Troubleshooting Quick Hits</h3>
+<ul><li>No ping? Double-check cable (use known-good Cat5e+), try swapping ends, ensure no other network conflicts.</li><li>Interface name wrong? Run nmcli device status or ip link on host.</li><li>iio_info fails? Rerun:</li></ul>
+<pre><code>sudo nmcli connection modify netplan-enp7s0 ipv4.method manual ipv4.addresses 192.168.2.10/24 ipv4.gateway "" ipv4.dns "" connection.autoconnect yes</code></pre>
 <p>Ensure libiio is installed/updated on host (from previous step).</p>
 <ul><li>Firewall blocking? Temporarily sudo ufw disable to test (re-enable after).</li><li>Board reboots lose IP? Change the IP again</li></ul>
 <p>Network is now configured — we're one step closer to seeing live RF in GNU Radio!</p>
-<p><strong>Step 6: Building a Basic GNU Radio Flow Graph for ADRV9009 RX</strong> 📊</p>
+<h2>7. Building a Basic GNU Radio Flow Graph for ADRV9009 RX</h2>
 <p>With the network link working (ZCU102 at 192.168.2.1 visible via iio_info), and GNU Radio installed on your host PC, let's create your first simple receive flow graph in <strong>GNU Radio Companion (GRC)</strong>.</p>
 <p>This flow graph will:</p>
 <ul><li>Use the <strong>IIO Device Source</strong> block to pull live IQ samples from the ADRV9009 RX path.</li><li>Include basic conversion/processing to make the signal usable (e.g., handling complex samples).</li><li>Display the received spectrum and time-domain waveform using <strong>QT GUI</strong> sinks.</li></ul>
-<p><strong>Launch GNU Radio Companion</strong></p>
+<h3>Launch GNU Radio Companion</h3>
 <p>On your Ubuntu host:</p>
-<p>text</p>
 <pre><code>gnuradio-companion</code></pre>
 <p>Create a new flow graph (File → New).</p>
-<p><strong>Key Blocks We'll Use</strong></p>
-<ul><li><strong>IIO Device Source</strong> (under "Sources" or search "IIO") — this is the hardware input from ADRV9009.</li><li><strong>Short to FLoat and Float to Complex (under "Type Converters") </strong></li><li><strong>QT GUI Sink</strong></li></ul>
-<p><strong>Step-by-Step: Build the Flow Graph</strong></p>
-<p><strong>1.</strong><strong>Add the IIO Device Source</strong></p>
+<h3>Key Blocks We'll Use</h3>
+<ul><li><strong>IIO Device Source</strong> (under "Sources" or search "IIO") — this is the hardware input from ADRV9009.</li><li><strong>Short to FLoat and Float to Complex (under "Type Converters")</strong></li><li><strong>QT GUI Sink</strong></li></ul>
+<h3>Step-by-Step: Build the Flow Graph</h3>
+<p><strong>1. Add the IIO Device Source</strong></p>
 <p>Search for "IIO Device Source" in the block library (right panel) and drag it to the canvas.</p>
 <p>Double-click to edit properties (important params for ADRV9009) and make them according to Figure 11</p>
-<figure><img src="img/fig-11.png" alt="Figure 11: IIO Device Source Configuration"><figcaption>Figure 11: IIO Device Source Configuration</figcaption></figure>
+<figure class="shot"><img alt="Figure 11: IIO Device Source Configuration" src="img/fig-11.png"/><figcaption><b>Figure 11.</b> IIO Device Source Configuration</figcaption></figure>
 <p><strong>2. Add two Short to Float Blocks for I and Q and keep them in default configuration</strong></p>
 <p><strong>3. Add a QT GUI Sink for time domain and Frequency domain view</strong> (Figure 12)</p>
-<figure><img src="img/fig-12.png" alt="Figure 12 : QT GUI Sink Configuration"><figcaption>Figure 12 : QT GUI Sink Configuration</figcaption></figure>
+<figure class="shot"><img alt="Figure 12 : QT GUI Sink Configuration" src="img/fig-12.png"/><figcaption><b>Figure 12.</b> QT GUI Sink Configuration</figcaption></figure>
 <p><strong>4.</strong> The Final Flow Graph will look as shown in Figure 13.</p>
-<figure><img src="img/fig-13.png" alt="Figure 13: GNU Radio Flow Graph"><figcaption>Figure 13: GNU Radio Flow Graph</figcaption></figure>
-<p><strong>Final Step: Run and Enjoy Your Basic ADRV9009 RX Flow Graph</strong> 🎉</p>
+<figure class="shot"><img alt="Figure 13: GNU Radio Flow Graph" src="img/fig-13.png"/><figcaption><b>Figure 13.</b> GNU Radio Flow Graph</figcaption></figure>
+<h2>8. Run and Enjoy Your Basic ADRV9009 RX Flow Graph</h2>
 <p><strong><em>Now Connect Receive one port of your ADRV9009 to a signal source in my case I connected it to a signal of 1GHz using SynthUSB</em></strong></p>
-<figure><img src="img/fig-14.jpeg" alt="Figure 14: ADRV9009 Signal Injection"><figcaption>Figure 14: ADRV9009 Signal Injection</figcaption></figure>
+<figure class="shot"><img alt="Figure 14: ADRV9009 Signal Injection" src="img/fig-14.jpeg"/><figcaption><b>Figure 14.</b> ADRV9009 Signal Injection</figcaption></figure>
 <p>In GNU Radio Companion:</p>
 <ul><li>Save your file</li><li>Press <strong>F5</strong> (Generate)</li><li>Press <strong>F6</strong> (Execute)</li></ul>
 <p>What happens:</p>
@@ -151,5 +173,5 @@
 <p>Success looks like:</p>
 <ul><li>Waterfall scrolling with activity</li><li>Spectrum showing visible signals when tuned correctly</li><li>Time-domain waveform moving with real RF input</li></ul>
 <p>You've now got a working remote SDR receiver in GNU Radio — the foundation is complete!</p>
-<p>Enjoy scanning the airwaves. 📡✨</p>
-<figure class="video"><iframe src="https://www.youtube.com/embed/KgJWXNClSSQ?rel=0" title="Demonstration Video" loading="lazy" allowfullscreen></iframe><figcaption>Demonstration Video</figcaption></figure>
+<p>Enjoy scanning the airwaves.</p>
+<figure class="video"><iframe allowfullscreen="" loading="lazy" src="https://www.youtube.com/embed/KgJWXNClSSQ?rel=0" title="Demonstration Video"></iframe><figcaption>Demonstration Video</figcaption></figure>

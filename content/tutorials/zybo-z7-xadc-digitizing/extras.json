@@ -1,25 +1,25 @@
 {
  "insights": [
   {
-   "after": "xadc-channels",
+   "after": "5-xadc-channels",
    "kind": "pitfall",
    "title": "Know the XADC input range before connecting a generator",
    "html": "<p>The XADC itself measures a <b>1 V</b> range: 0–1 V unipolar, or ±0.5 V bipolar. Check your board's analog front end: if the inputs aren't scaled down, anything above 1 V simply clips, and exceeding the pin's absolute maximum can damage the device. Set the generator's amplitude and offset with this in mind.</p>"
   },
   {
-   "after": "sampling-rates",
+   "after": "9-sampling-rates",
    "kind": "rule",
    "title": "Pick the clocks backwards from the sample rate",
    "html": "<p>One conversion takes 26 ADCCLK cycles, so ADCCLK = 26 × <i>f</i><sub>s</sub>. Then choose DCLK = divider × ADCCLK. For 1 MS/s: ADCCLK = 26 MHz, which is why the design runs DCLK at 104 MHz with a divider of 4.</p>"
   },
   {
-   "after": "bandwidth-and-input-limitations",
+   "after": "10-bandwidth-and-input-limitations",
    "kind": "insight",
    "title": "With no anti-alias filter, everything above fs/2 folds back",
    "html": "<p>The Zybo's Pmod JA filter capacitors aren't fitted, so nothing stops high frequencies. At 1 MS/s a 600 kHz input appears at 1000 − 600 = <b>400 kHz</b>, indistinguishable from a real 400 kHz tone. Keep test signals below 500 kHz, or fit the capacitors.</p>"
   },
   {
-   "after": "hardware-design",
+   "after": "12-hardware-design",
    "kind": "industry",
    "title": "Every streaming source needs a packetiser before DMA",
    "html": "<p>ADCs and sensors produce endless streams, but AXI DMA thinks in packets ended by TLAST. The counter-based TLAST generator built here is the standard answer. You will meet the same block in front of every DMA in an RFSoC or SDR design, often with the length set by software as it is here.</p>"
@@ -27,7 +27,7 @@
  ],
  "quizzes": [
   {
-   "after": "sampling-rates",
+   "after": "9-sampling-rates",
    "title": "Check: XADC timing",
    "questions": [
     {

@@ -13,7 +13,7 @@
    "html": "<p>It works here because both sides stream continuously and their clocks come from the same clock chip, so the rates are locked. If the clocks were independent, a FIFO with both enables tied high would eventually overflow or underflow. General designs gate the write with the source's valid signal and the read with the FIFO's empty or almost-empty flag.</p>"
   },
   {
-   "after": "9-settiing-up-the-hardware",
+   "after": "9-setting-up-the-hardware",
    "kind": "rule",
    "title": "Where to put your test tone",
    "html": "<p>The receiver covers LO ± half the bandwidth: with a 2 GHz LO and 200 MHz bandwidth, 1.9–2.1 GHz. Keep the tone tens of MHz away from the LO. Right at the LO sit the DC-offset and LO-leakage corrections, and close in is where the HB3 spur appears.</p>"

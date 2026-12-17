@@ -1,13 +1,13 @@
 {
  "insights": [
   {
-   "after": "environment-setup",
+   "after": "2-environment-setup",
    "kind": "insight",
    "title": "What makes it \"hardware in the loop\"",
    "html": "<p>The real hardware, here the Zybo's ADC and DMA chain, sits inside a loop driven by MATLAB. The same script generates the stimulus, captures the response and analyses it. A test becomes a repeatable script rather than a sequence of manual clicks, which is what lets you sweep amplitudes and frequencies, or rerun a regression after every hardware change.</p>"
   },
   {
-   "after": "adding-functionality-to-our-front-end",
+   "after": "4-adding-functionality-to-our-front-end",
    "kind": "pitfall",
    "title": "Release the serial port when the app closes",
    "html": "<p>A <code>serialport</code> object holds the COM port until it is deleted. Keep it as an app property and delete it in the figure's <code>CloseRequestFcn</code>; otherwise the port stays locked and the next run fails until MATLAB restarts.</p>"
