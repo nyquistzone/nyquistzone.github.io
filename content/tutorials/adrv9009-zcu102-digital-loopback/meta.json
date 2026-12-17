@@ -1,0 +1,72 @@
+{
+  "title": "ADRV9009 ADC–DAC Digital Loopback (ZCU102+ADRV9009)",
+  "summary": "A practical tutorial showing how to enable real-time internal ADC-to-DAC digital loopback on the ADRV9009 using ZCU102.",
+  "date": "2026-01-07",
+  "difficulty": "Advanced",
+  "duration": "5 hours",
+  "platforms": [
+    "adrv9009"
+  ],
+  "cover": "img/cover.jpg",
+  "facts": [
+    [
+      "Level",
+      "Advanced"
+    ],
+    [
+      "Time",
+      "5 hours"
+    ],
+    [
+      "Hardware",
+      "Analog Devices ADRV9009-W/PCBZ · AMD Zynq UltraScale+ MPSoC ZCU104 · FieldFox Handheld Microwave Analyzer"
+    ]
+  ],
+  "hackster_url": "https://www.hackster.io/saqibsherawan/adrv9009-adc-dac-digital-loopback-zcu102-adrv9009-917b62",
+  "things": [
+    {
+      "name": "Hardware components",
+      "items": [
+        "Analog Devices ADRV9009-W/PCBZ × 1",
+        "AMD Zynq UltraScale+ MPSoC ZCU104 × 1",
+        "FieldFox Handheld Microwave Analyzer × 1",
+        "SynthUSB3 × 1",
+        "RF / Coaxial Cable Assembly, SMA RP Straight Plug × 1"
+      ]
+    },
+    {
+      "name": "Software apps and online services",
+      "items": [
+        "AMD Vivado Design Suite",
+        "AMD Vitis Unified Software Platform"
+      ]
+    },
+    {
+      "name": "Hand tools and fabrication machines",
+      "items": [
+        "Torque, Control Screwdriver"
+      ]
+    }
+  ],
+  "schematics": [
+    {
+      "title": "Main Architecture",
+      "file": "img/schematic-1.png"
+    }
+  ],
+  "attachments": [
+    {
+      "file": "headless.c",
+      "note": "C/C++"
+    },
+    {
+      "file": "talise_config.c",
+      "note": "C/C++"
+    },
+    {
+      "file": "talise_config_ad9528.h",
+      "note": "C/C++"
+    }
+  ],
+  "repos": []
+}

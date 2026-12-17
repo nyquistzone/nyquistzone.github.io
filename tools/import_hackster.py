@@ -235,6 +235,32 @@ def node(el):
         if not inner.strip() and el.get_text(strip=True):
             warnings.append(f'dropped block: {str(el)[:120]}')
         return inner
+    if name == 'figure':
+        # Hackster video embeds: <figure class="youtube"><div data-html="<iframe src=...>">
+        src = ''
+        frame = el.find('iframe')
+        if frame:
+            src = frame.get('src', '')
+        else:
+            holder = el.find(attrs={'data-html': True})
+            m = re.search(r'src="([^"]+)"', html.unescape(holder['data-html'])) if holder else None
+            src = m.group(1) if m else ''
+        cap = text(el.find('figcaption'))
+        if src:
+            src = 'https:' + src if src.startswith('//') else src
+            return (f'<figure class="video"><iframe src="{html.escape(src, quote=True)}" title="{html.escape(cap or "Video", quote=True)}" '
+                    f'loading="lazy" allowfullscreen></iframe>' + (f'<figcaption>{html.escape(cap)}</figcaption>' if cap else '') + '</figure>')
+        img = el.find('img')
+        if img and img.get('src', '').startswith('http'):
+            global fig_no
+            fig_no += 1
+            ext = url_ext(img['src']) if url_ext(img['src']) in IMG_EXT else '.png'
+            got = fetch(img['src'], OUT / 'img' / f'fig-{fig_no:02d}{ext}')
+            if got:
+                return f'<figure><img src="img/{got.name}" alt="{html.escape(cap, quote=True)}">' + (
+                    f'<figcaption>{html.escape(cap)}</figcaption>' if cap else '') + '</figure>'
+        warnings.append(f'figure without video or image: {cap or str(el)[:80]}')
+        return ''
     if name == 'hr':
         return '<hr>'
     if el.get_text(strip=True):

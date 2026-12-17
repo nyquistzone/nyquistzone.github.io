@@ -1,0 +1,66 @@
+{
+  "title": "Signal Transmission and Reception Using ADRV9009 + ZCU102",
+  "summary": "This project is a step by step tutorial to transmit and receive signal using ADRV9009(WPCBZ) + ZCU102 (Eval Board)",
+  "date": "2025-06-04",
+  "difficulty": "Advanced",
+  "duration": "5 hours",
+  "platforms": [
+    "adrv9009"
+  ],
+  "cover": "img/cover.jpg",
+  "facts": [
+    [
+      "Level",
+      "Advanced"
+    ],
+    [
+      "Time",
+      "5 hours"
+    ],
+    [
+      "Hardware",
+      "AMD Zynq UltraScale+ MPSoC ZCU102 · Analog Devices ADRV9009-W/PCBZ · E440B Spectrum Analyzer"
+    ]
+  ],
+  "hackster_url": "https://www.hackster.io/saqibsherawan/signal-transmission-and-reception-using-adrv9009-zcu102-b4d7aa",
+  "things": [
+    {
+      "name": "Hardware components",
+      "items": [
+        "AMD Zynq UltraScale+ MPSoC ZCU102 × 1",
+        "Analog Devices ADRV9009-W/PCBZ × 1",
+        "E440B Spectrum Analyzer × 1",
+        "SMA RF Cables × 1"
+      ]
+    },
+    {
+      "name": "Software apps and online services",
+      "items": [
+        "AMD Vitis Unified Software Platform",
+        "AMD Vivado Design Suite",
+        "MATLAB"
+      ]
+    }
+  ],
+  "schematics": [
+    {
+      "title": "Signal Flow Receive Path",
+      "file": "img/schematic-1.png"
+    },
+    {
+      "title": "Signal Flow Transmit Path",
+      "file": "img/schematic-2.png"
+    }
+  ],
+  "attachments": [
+    {
+      "file": "healess.c",
+      "note": "C/C++"
+    },
+    {
+      "file": "samples_plotting",
+      "note": "MATLAB"
+    }
+  ],
+  "repos": []
+}

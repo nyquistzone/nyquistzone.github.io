@@ -1,0 +1,52 @@
+{
+  "title": "Basic RF Reception with ADRV9009 and ZCU102 Using GNU Radio",
+  "summary": "Beginner’s guide to capturing RF with ADRV9009 + ZCU102 in GNU Radio—visualize, analyze, and start your SDR journey.",
+  "date": "2026-02-06",
+  "difficulty": "Beginner",
+  "duration": "3 hours",
+  "platforms": [
+    "adrv9009",
+    "gnuradio"
+  ],
+  "cover": "img/cover.jpg",
+  "facts": [
+    [
+      "Level",
+      "Beginner"
+    ],
+    [
+      "Time",
+      "3 hours"
+    ],
+    [
+      "Hardware",
+      "AMD Zynq UltraScale+ MPSoC ZCU102 · Analog Devices ADRV9009-W/PCBZ · SynthUSB3: 12.5MHz – 6.4GHz USB RF Signal Generator"
+    ]
+  ],
+  "hackster_url": "https://www.hackster.io/saqibsherawan/basic-rf-reception-with-adrv9009-and-zcu102-using-gnu-radio-52f0e1",
+  "things": [
+    {
+      "name": "Hardware components",
+      "items": [
+        "AMD Zynq UltraScale+ MPSoC ZCU102 × 1",
+        "Analog Devices ADRV9009-W/PCBZ × 1",
+        "SynthUSB3: 12.5MHz – 6.4GHz USB RF Signal Generator × 1"
+      ]
+    },
+    {
+      "name": "Software apps and online services",
+      "items": [
+        "AMD Vivado Design Suite",
+        "GNU Radio Companion"
+      ]
+    }
+  ],
+  "schematics": [
+    {
+      "title": "Flow Graph GNU Radio",
+      "file": "img/schematic-1.png"
+    }
+  ],
+  "attachments": [],
+  "repos": []
+}

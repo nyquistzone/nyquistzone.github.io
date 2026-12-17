@@ -1,0 +1,61 @@
+% Read Rx1 ADC samples from file
+adc_samples = dlmread("samples.txt");
+
+% Sampling frequency (245.76 MHz from rxOutputRate_kHz)
+fs = 245760000;  % Hz
+Ts = 1/fs;       % Sampling period in seconds
+
+% Adjust sampling rate for I/Q decimation (effective rate for I samples)
+% Since we're extracting only Rx1 I samples (i += 4 in the loop), the effective rate is halved
+effective_fs = fs / 2;  % 122.88 MHz
+effective_Ts = 1/effective_fs;  % ~8.14 ns
+t = (0:length(adc_samples)-1) * effective_Ts;  % Time vector for I samples
+
+% Plot the raw signal
+figure;
+subplot(2,1,1);
+plot(t, adc_samples, 'b-', 'LineWidth', 1.5);
+hold on;
+plot(t, adc_samples, 'ro', 'MarkerSize', 5);
+hold off;
+xlabel('Time (s)');
+ylabel('ADC Output (16-bit signed)');
+title('Rx1 ADC Samples (Raw)');
+grid on;
+
+% Method 1: Time-Domain Frequency Calculation (Zero Crossings)
+% Find zero crossings (where the signal changes sign)
+zero_crossings = find(diff(sign(adc_samples)) ~= 0);
+if length(zero_crossings) >= 2
+    % Calculate period as the time between two consecutive zero crossings
+    period_samples = zero_crossings(2) - zero_crossings(1);  % Number of samples for half a cycle
+    period = period_samples * effective_Ts * 2;  % Full period (two half-cycles)
+    freq_time_domain = 1 / period;
+    disp(['Frequency (Time Domain): ', num2str(freq_time_domain/1e6), ' MHz']);
+else
+    disp('Not enough zero crossings to calculate frequency in time domain.');
+    freq_time_domain = NaN;
+end
+
+% Method 2: FFT-Based Frequency Calculation
+N = length(adc_samples);
+Y = fft(adc_samples);
+f = (0:(N-1)) * (effective_fs/N);  % Frequency vector (using effective_fs)
+P = abs(Y/N);  % Magnitude of FFT
+P = P(1:floor(N/2)+1);  % Take only the positive frequencies
+f = f(1:floor(N/2)+1);
+
+% Find the peak frequency (excluding DC component)
+P(1) = 0;  % Ignore DC component
+[~, max_idx] = max(P);
+freq_fft = f(max_idx);
+disp(['Frequency (FFT): ', num2str(freq_fft/1e6), ' MHz']);
+
+% Plot the FFT
+subplot(2,1,2);
+plot(f/1e6, P, 'b-', 'LineWidth', 1.5);
+xlabel('Frequency (MHz)');
+ylabel('Magnitude');
+title(['FFT of Rx1 ADC Samples (Peak at ', num2str(freq_fft/1e6), ' MHz)']);
+grid on;
+xlim([0 20]);  % Zoom into lower frequencies (e.g., 0-20 MHz)

@@ -1,0 +1,8 @@
+% Read data from the file
+data = load('data.txt');  % This will read the file assuming each line =1Number
+figure;
+plot(data);  % If data has a single column, it will be treated as y-values
+title('Voltage vs Time');
+xlabel('Time');
+ylabel('Voltage (V)');
+grid on;

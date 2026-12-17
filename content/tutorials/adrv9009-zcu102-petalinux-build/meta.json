@@ -1,0 +1,47 @@
+{
+  "title": "Petalinux Build for ADRV9009 + ZCU102 Custom Design",
+  "summary": "Step-by-step guide to build a custom PetaLinux image for the ADRV9009 + ZCU102 after modifying the HDL reference design by Analog Devices.",
+  "date": "2025-10-13",
+  "difficulty": "Intermediate",
+  "duration": "8 hours",
+  "platforms": [
+    "adrv9009",
+    "petalinux"
+  ],
+  "cover": "img/cover.jpg",
+  "facts": [
+    [
+      "Level",
+      "Intermediate"
+    ],
+    [
+      "Time",
+      "8 hours"
+    ],
+    [
+      "Hardware",
+      "Analog Devices ADRV9009-W/PCBZ · AMD Zynq UltraScale+ MPSoC ZCU102"
+    ]
+  ],
+  "hackster_url": "https://www.hackster.io/saqibsherawan/petalinux-build-for-adrv9009-zcu102-custom-design-7828dc",
+  "things": [
+    {
+      "name": "Hardware components",
+      "items": [
+        "Analog Devices ADRV9009-W/PCBZ × 1",
+        "AMD Zynq UltraScale+ MPSoC ZCU102 × 1"
+      ]
+    },
+    {
+      "name": "Software apps and online services",
+      "items": [
+        "AMD PetaLinux",
+        "AMD Vivado Design Suite",
+        "PuTTY"
+      ]
+    }
+  ],
+  "schematics": [],
+  "attachments": [],
+  "repos": []
+}

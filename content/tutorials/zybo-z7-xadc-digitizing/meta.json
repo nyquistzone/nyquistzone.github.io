@@ -1,0 +1,65 @@
+{
+  "title": "Digitizing Signals with XADC on ZYBO Z7-20",
+  "summary": "Using XADC on ZYBO Z7-20 to digitize function generator signals, transfer via DMA, and plotting in MATLAB.",
+  "date": "2024-12-02",
+  "difficulty": "Beginner",
+  "duration": "3 hours",
+  "platforms": [
+    "zynq7000",
+    "matlab"
+  ],
+  "cover": "img/cover.jpg",
+  "facts": [
+    [
+      "Level",
+      "Beginner"
+    ],
+    [
+      "Time",
+      "3 hours"
+    ],
+    [
+      "Hardware",
+      "Digilent Zynq-7000 ARM/FPGA SoC Development Board · Digilent JTAG-HS2 Programming Cable · PicoScope 2203 - Pico Technology PC Modular Oscilloscopes"
+    ]
+  ],
+  "hackster_url": "https://www.hackster.io/saqibsherawan/digitizing-signals-with-xadc-on-zybo-z7-20-c92435",
+  "things": [
+    {
+      "name": "Hardware components",
+      "items": [
+        "Digilent Zynq-7000 ARM/FPGA SoC Development Board × 1",
+        "Digilent JTAG-HS2 Programming Cable × 1",
+        "PicoScope 2203 - Pico Technology PC Modular Oscilloscopes × 1",
+        "Digilent BNC Oscilloscope x1/x10 Probes (Pair) × 1"
+      ]
+    },
+    {
+      "name": "Software apps and online services",
+      "items": [
+        "AMD Vivado Design Suite",
+        "AMD Vitis Unified Software Platform",
+        "MATLAB",
+        "PuTTY",
+        "PicoScope 7 Stable"
+      ]
+    }
+  ],
+  "schematics": [
+    {
+      "title": "System_Level_diagram",
+      "file": "img/schematic-1.jpg"
+    }
+  ],
+  "attachments": [
+    {
+      "file": "Vitis_application",
+      "note": "C/C++"
+    },
+    {
+      "file": "matalb_script_for_plotting",
+      "note": "MATLAB"
+    }
+  ],
+  "repos": []
+}

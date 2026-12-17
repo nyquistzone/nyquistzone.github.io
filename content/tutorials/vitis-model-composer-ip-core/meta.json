@@ -1,0 +1,56 @@
+{
+  "title": "FPGA IP Core Generation with Vitis Model Composer",
+  "summary": "This tutorial shows how to generate FPGA IP cores using Vitis Model Composer, from modeling to deployment—step by step.",
+  "date": "2025-02-20",
+  "difficulty": "Intermediate",
+  "duration": "3 hours",
+  "platforms": [
+    "matlab"
+  ],
+  "cover": "img/cover.jpg",
+  "facts": [
+    [
+      "Level",
+      "Intermediate"
+    ],
+    [
+      "Time",
+      "3 hours"
+    ],
+    [
+      "Hardware",
+      "AMD Zynq™ 7000 SoC ZC702 Evaluation Kit"
+    ]
+  ],
+  "hackster_url": "https://www.hackster.io/saqibsherawan/fpga-ip-core-generation-with-vitis-model-composer-af35d5",
+  "things": [
+    {
+      "name": "Hardware components",
+      "items": [
+        "AMD Zynq™ 7000 SoC ZC702 Evaluation Kit × 1"
+      ]
+    },
+    {
+      "name": "Software apps and online services",
+      "items": [
+        "MATLAB",
+        "AMD Vivado Design Suite",
+        "AMD Vitis Unified Software Platform",
+        "MATLAB Simulink"
+      ]
+    }
+  ],
+  "schematics": [
+    {
+      "title": "Design Flow",
+      "file": "img/schematic-1.png"
+    }
+  ],
+  "attachments": [
+    {
+      "file": "Simulink_Model",
+      "note": "MATLAB"
+    }
+  ],
+  "repos": []
+}
